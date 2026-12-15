@@ -108,6 +108,45 @@ async function checkInitialLayout(width, height) {
   await page.close();
 }
 
+// A touch-only visit can use the clock before the window code arrives. Hold
+// the first import to exercise cancellation and opening a different window.
+async function checkTouchStartup() {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce",
+  });
+  await page.clock.setFixedTime(new Date("2026-01-01T22:15:00Z"));
+  await page.goto(root.href);
+  await page.waitForSelector("[data-node][data-mobile]");
+  const timer = page.locator(".topology-transport span").first();
+  await page.getByLabel("Add 30 seconds").tap();
+  assert.match(await timer.innerText(), /00:00:30$/);
+  await page.getByLabel("Reset timer").tap();
+  assert.match(await timer.innerText(), /00:00:00$/);
+
+  let release;
+  const scripts = new Promise((resolve) => { release = resolve; });
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    await scripts;
+    await route.continue();
+  });
+  const dialog = page.getByRole("dialog");
+  try {
+    await page.locator('[data-device="projects"]').tap();
+    await page.locator('.pt-ui[aria-busy="true"]').waitFor({ timeout: 5000 });
+    assert.equal(await dialog.count(), 0);
+    await page.keyboard.press("Escape");
+    await page.waitForURL(root.href);
+    await page.locator('[data-device="about"]').tap();
+    await page.waitForURL(new URL("?panel=about", root).href);
+  } finally {
+    release();
+  }
+  await dialog.getByText(/Greetings, Dear Reader/).waitFor();
+  await page.goBack();
+  await dialog.waitFor({ state: "hidden" });
+  await page.close();
+}
+
 // A throw should move the selected sphere without activating its link. The
 // DOM interaction also works on devices that fall back to CSS rendering.
 async function checkSpheres() {
@@ -240,6 +279,8 @@ try {
     await checkInitialLayout(width, height);
   }
   console.log("Mobile device positions stable before and after hydration");
+  await checkTouchStartup();
+  console.log("Touch startup, timer controls and pending window navigation passed");
   await checkHomeThemes();
   console.log("Homepage, window designs, preview links and indexing passed");
   await checkProjectMenu();

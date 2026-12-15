@@ -18,18 +18,10 @@ import {
 import { AnimatePresence, LazyMotion, domAnimation, m as motion, useReducedMotion } from "framer-motion";
 import { PacketWindow } from "@/components/packet-window";
 import { RetroComputer } from "@/components/retro-computer";
-import {
-  AboutPanelContent,
-  ContactPanelContent,
-  LinkedInPreview,
-  PROJECTS_OVERVIEW_HREF,
-  ProjectsPanelContent,
-  getProjectHref,
-  type PanelSidebarItem,
-} from "@/components/portfolio-panel-content";
+import type { PanelSidebarItem } from "@/components/portfolio-panel-content";
+import { usePanelContent } from "@/hooks/use-panel-content";
 import { PHONE_MONTHS, PHONE_WEEKDAYS } from "@/content/phone-calendar";
 import { profile } from "@/content/profile";
-import { projects } from "@/content/projects";
 import { usePortfolioPanelState } from "@/hooks/use-portfolio-panel-state";
 
 type ActiveNode = "home" | "about" | "projects" | "contact" | null;
@@ -1177,8 +1169,9 @@ function getServiceCursor(
 export function TopologyHero() {
   const reducedMotion = useReducedMotion();
   const [active, setActive] = useState<ActiveNode>(null);
+  const { content, prepare, failed } = usePanelContent();
   const {
-    panel: openWindow,
+    panel: requestedPanel,
     project: selectedProjectSlug,
     aboutSection,
     openPanel,
@@ -1186,10 +1179,21 @@ export function TopologyHero() {
     openProject,
     showProjectOverview,
     closePanel,
-  } = usePortfolioPanelState();
-  const [currentTime, setCurrentTime] = useState<number | null>(null);
-  const [baseStart, setBaseStart] = useState<number | null>(null);
-  const [manualOffset, setManualOffset] = useState(0);
+  } = usePortfolioPanelState(content?.projectSlugs);
+  // Keep the diagram visible until the window can open with its contents.
+  const openWindow = content || failed ? requestedPanel : null;
+  const loadingPanel = Boolean(requestedPanel && !openWindow);
+  useEffect(() => {
+    if (!loadingPanel) return;
+    prepare();
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closePanel();
+    };
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [loadingPanel, prepare, closePanel]);
+
+  const [phoneTime, setPhoneTime] = useState<number | null>(null);
   const [mousePosition, setMousePosition] = useState({ x: 29, y: 142 });
   const [typingStep, setTypingStep] = useState(0);
   const [typingActive, setTypingActive] = useState(false);
@@ -1335,17 +1339,12 @@ export function TopologyHero() {
   );
 
   const projectsSidebarItems = useMemo<PanelSidebarItem[]>(
-    () => [
-      { id: "overview", label: "Overview", href: PROJECTS_OVERVIEW_HREF, active: !selectedProjectSlug, onSelect: showProjectOverview },
-      ...projects.map((project) => ({
-        id: project.slug,
-        label: project.shortTitle ?? project.title,
-        href: getProjectHref(project.slug),
-        active: selectedProjectSlug === project.slug,
-        onSelect: () => openProject(project.slug),
-      })),
-    ],
-    [openProject, selectedProjectSlug, showProjectOverview],
+    () => content?.projectLinks.map((link) => ({
+      ...link,
+      active: (selectedProjectSlug ?? "overview") === link.id,
+      onSelect: link.id === "overview" ? showProjectOverview : () => openProject(link.id),
+    })) ?? [],
+    [content, openProject, selectedProjectSlug, showProjectOverview],
   );
 
   const contactSidebarItems = useMemo<PanelSidebarItem[]>(
@@ -1496,25 +1495,12 @@ export function TopologyHero() {
   useEffect(() => {
     const timeoutIds = timeouts.current;
 
-    const initialClockFrame = window.requestAnimationFrame(() => {
-      const now = Date.now();
-      setBaseStart(getStoredSimulationClockStart(now));
-      setManualOffset(getStoredSimulationClockOffset());
-      setCurrentTime(now);
-    });
-
-    const clockTimer = window.setInterval(() => {
-      setCurrentTime(Date.now());
-    }, 1000);
-
     const typingTimer = window.setInterval(() => {
       if (!typingActiveRef.current || openWindowRef.current) return;
       setTypingStep((value) => value + 1);
     }, 135);
 
     return () => {
-      window.cancelAnimationFrame(initialClockFrame);
-      window.clearInterval(clockTimer);
       window.clearInterval(typingTimer);
       timeoutIds.forEach((id) => window.clearTimeout(id));
     };
@@ -1761,7 +1747,7 @@ export function TopologyHero() {
   }, [triggerNodeAnimation]);
 
   useEffect(() => {
-    if (reducedMotion || !isMobileTopology || openWindow || draggingNode) return;
+    if (reducedMotion || !isMobileTopology || requestedPanel || draggingNode) return;
 
     let sequenceIndex = 0;
     const timeoutIds: number[] = [];
@@ -1798,7 +1784,7 @@ export function TopologyHero() {
       timeoutIds.forEach((id) => window.clearTimeout(id));
       setActive((current) => (current && MOBILE_AUTO_ANIMATION_SEQUENCE.includes(current) ? null : current));
     };
-  }, [draggingNode, isMobileTopology, openWindow, reducedMotion]);
+  }, [draggingNode, isMobileTopology, requestedPanel, reducedMotion]);
 
   function preparePhoneTapSound() {
     const audio = phoneTapAudioRef.current;
@@ -1821,10 +1807,10 @@ export function TopologyHero() {
 
   const keyboardOpener = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (openWindow || !keyboardOpener.current) return;
+    if (requestedPanel || !keyboardOpener.current) return;
     keyboardOpener.current.focus({ preventScroll: true });
     keyboardOpener.current = null;
-  }, [openWindow]);
+  }, [requestedPanel]);
 
   const activateNode = useCallback((node: NodeKey) => {
     // Capture focus before hiding the mobile workspace, which blurs its buttons.
@@ -1909,28 +1895,6 @@ export function TopologyHero() {
     };
   }, [activateNode]);
 
-  // The phone displays minutes. Only the toolbar needs to update every second.
-  const phoneTime = currentTime === null ? null : Math.floor(currentTime / 60_000) * 60_000;
-  const elapsedSeconds = baseStart && currentTime
-    ? Math.max(0, Math.floor((currentTime - baseStart) / 1000) + manualOffset)
-    : 0;
-
-  const resetSimulationClock = useCallback(() => {
-    const now = Date.now();
-    storeSimulationClock(now, 0);
-    setBaseStart(now);
-    setCurrentTime(now);
-    setManualOffset(0);
-  }, []);
-
-  const forwardSimulationClock = useCallback(() => {
-    setManualOffset((value) => {
-      const next = value + 30;
-      storeSimulationClock(baseStart ?? Date.now(), next);
-      return next;
-    });
-  }, [baseStart]);
-
   const phaseTick = motionTick - networkModeStartTick;
   const looseEnd = networkMode === "repairing" && repairLooseEnd
     ? repairLooseEnd
@@ -1994,7 +1958,8 @@ export function TopologyHero() {
     RIGHT_CABLE_ROUTE_OFFSET_X,
     cableAttachDrop,
   ));
-  const activePreview = active && !draggingNode && !openWindow && !isMobileTopology ? getPreviewByNode(active) : null;
+  const activePreview = active && content && !draggingNode && !openWindow && !isMobileTopology
+    ? getPreviewByNode(active, content) : null;
   const previewStyle = active && !draggingNode && !isMobileTopology ? getPreviewStyle(active, topologyNodePositions) : undefined;
   const nodeStyle = useMemo(() => {
     if (!active || draggingNode) {
@@ -2011,6 +1976,7 @@ export function TopologyHero() {
 
   const handlePointerDown = (node: NodeKey, event: ReactPointerEvent<HTMLButtonElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
+    prepare();
     if (node === "contact") preparePhoneTapSound();
     const scene = sceneRef.current;
     const current = nodePositionsRef.current[node];
@@ -2054,22 +2020,19 @@ export function TopologyHero() {
       <section
         className="pt-ui relative h-[100dvh] w-screen max-w-[100vw] overflow-hidden bg-[#fbfbfb]"
         inert={Boolean(openWindow)}
+        aria-busy={loadingPanel || undefined}
         style={{ opacity: isMobileTopology && openWindow ? 0 : 1 }}
         onMouseMove={(event) => setMousePosition({ x: Math.round(event.clientX), y: Math.round(event.clientY) })}
       >
         <TopTitleBar />
-        <TopBlueBar currentTime={currentTime} mousePosition={mousePosition} />
-        <BottomBlueBar
-          elapsedSeconds={elapsedSeconds}
-          onReset={resetSimulationClock}
-          onForward={forwardSimulationClock}
-        />
+        <WorkspaceControls mousePosition={mousePosition} onMinute={setPhoneTime} />
 
         <div className="topology-board absolute inset-x-0 bottom-[50px] top-[58px] px-1 pb-2 pt-2 sm:bottom-[54px] sm:px-2 md:px-2 xl:px-1 2xl:px-0">
           <div className="relative h-full w-full">
             <div className="relative h-full w-full">
               <div
                 ref={sceneRef}
+                onFocusCapture={prepare}
                 className="relative h-full w-full overflow-hidden"
                 style={sceneMetrics === VIEWBOX ? { container: "initial-scene / size" } : undefined}
               >
@@ -2356,16 +2319,17 @@ export function TopologyHero() {
         sidebarTitle={SIDEBAR_TITLE[windowType]}
         sidebarItems={sidebarItems}
       >
-        {openWindow === "home" ? <LinkedInPreview /> : null}
-        {openWindow === "about" ? (
-          <AboutPanelContent
+        {failed && <button className="m-4 underline" onClick={() => window.location.reload()}>Reload this view</button>}
+        {content && openWindow === "home" ? <content.LinkedInPreview /> : null}
+        {content && openWindow === "about" ? (
+          <content.AboutPanelContent
             section={aboutSection === "summary" ? "profile" : aboutSection}
             onSelectProject={selectProject}
             onContact={() => openWindowState("contact")}
           />
         ) : null}
-        {openWindow === "projects" ? (
-          <ProjectsPanelContent
+        {content && openWindow === "projects" ? (
+          <content.ProjectsPanelContent
             key={selectedProjectSlug ?? "overview"}
             selectedProjectSlug={selectedProjectSlug}
             onSelectProject={selectProject}
@@ -2373,7 +2337,7 @@ export function TopologyHero() {
             onShowSkills={() => openAboutSection("stack")}
           />
         ) : null}
-        {openWindow === "contact" ? <ContactPanelContent section={contactSection} /> : null}
+        {content && openWindow === "contact" ? <content.ContactPanelContent section={contactSection} /> : null}
       </PacketWindow>
     </LazyMotion>
   );
@@ -2387,6 +2351,73 @@ function TopTitleBar() {
     </h1>
   );
 }
+
+// Keep the one-second clock local to the toolbars. The rest of the diagram
+// only needs a new timestamp when the phone's displayed minute changes.
+const WorkspaceControls = memo(function WorkspaceControls({ mousePosition, onMinute }: {
+  mousePosition: { x: number; y: number };
+  onMinute: (minute: number) => void;
+}) {
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
+  const [baseStart, setBaseStart] = useState<number | null>(null);
+  const [manualOffset, setManualOffset] = useState(0);
+  const lastMinute = useRef<number | null>(null);
+
+  const updateTime = useCallback((now: number) => {
+    setCurrentTime(now);
+    const minute = Math.floor(now / 60_000) * 60_000;
+    if (minute !== lastMinute.current) {
+      lastMinute.current = minute;
+      onMinute(minute);
+    }
+  }, [onMinute]);
+
+  useEffect(() => {
+    const initialClockFrame = window.requestAnimationFrame(() => {
+      const now = Date.now();
+      setBaseStart(getStoredSimulationClockStart(now));
+      setManualOffset(getStoredSimulationClockOffset());
+      updateTime(now);
+    });
+    const clockTimer = window.setInterval(() => updateTime(Date.now()), 1000);
+
+    return () => {
+      window.cancelAnimationFrame(initialClockFrame);
+      window.clearInterval(clockTimer);
+    };
+  }, [updateTime]);
+
+  const elapsedSeconds = baseStart && currentTime
+    ? Math.max(0, Math.floor((currentTime - baseStart) / 1000) + manualOffset)
+    : 0;
+
+  const resetSimulationClock = useCallback(() => {
+    const now = Date.now();
+    storeSimulationClock(now, 0);
+    setBaseStart(now);
+    updateTime(now);
+    setManualOffset(0);
+  }, [updateTime]);
+
+  const forwardSimulationClock = useCallback(() => {
+    setManualOffset((value) => {
+      const next = value + 30;
+      storeSimulationClock(baseStart ?? Date.now(), next);
+      return next;
+    });
+  }, [baseStart]);
+
+  return (
+    <>
+      <TopBlueBar currentTime={currentTime} mousePosition={mousePosition} />
+      <BottomBlueBar
+        elapsedSeconds={elapsedSeconds}
+        onReset={resetSimulationClock}
+        onForward={forwardSimulationClock}
+      />
+    </>
+  );
+});
 
 function TopBlueBar({ currentTime, mousePosition }: { currentTime: number | null; mousePosition: { x: number; y: number } }) {
   return (
@@ -2720,7 +2751,8 @@ function DeviceHoverPreview({
   );
 }
 
-function getPreviewByNode(node: NodeKey) {
+function getPreviewByNode(node: NodeKey, content: typeof import("./portfolio-panel-content")) {
+  const { AboutPanelContent, ProjectsPanelContent, ContactPanelContent, LinkedInPreview } = content;
   switch (node) {
     case "about":
       return (

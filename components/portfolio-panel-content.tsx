@@ -308,7 +308,7 @@ const PROJECT_CARD_MEDIA: Record<
   },
 };
 
-export const PROJECTS_OVERVIEW_HREF = "?panel=projects";
+const PROJECTS_OVERVIEW_HREF = "?panel=projects";
 
 const PROJECT_HERO_ACTIONS: Record<string, { href: string; label: string }> = {
   keepitgreen: {
@@ -329,9 +329,20 @@ const PROJECT_HERO_ACTIONS: Record<string, { href: string; label: string }> = {
   },
 };
 
-export function getProjectHref(slug: string) {
+function getProjectHref(slug: string) {
   return `${PROJECTS_OVERVIEW_HREF}&project=${encodeURIComponent(slug)}`;
 }
+
+// Keep the project catalogue and its navigation in the same deferred bundle.
+export const projectSlugs = new Set(projects.map((project) => project.slug));
+export const projectLinks = [
+  { id: "overview", label: "Overview", href: PROJECTS_OVERVIEW_HREF },
+  ...projects.map(({ slug, title, shortTitle }) => ({
+    id: slug,
+    label: shortTitle ?? title,
+    href: getProjectHref(slug),
+  })),
+];
 
 function extractUrls(text: string): string[] {
   return Array.from(text.matchAll(/https?:\/\/\S+/gi)).map((match) => match[0].replace(/[),.;]+$/, ""));

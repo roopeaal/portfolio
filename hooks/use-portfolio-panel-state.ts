@@ -1,11 +1,9 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { projects } from "@/content/projects";
 
 export type PortfolioPanel = "home" | "about" | "projects" | "contact" | null;
 type AboutSection = "summary" | "stack" | "awards";
-const VALID_PROJECTS = new Set(projects.map((project) => project.slug));
 const PANEL_CHANGE = "portfolio:change";
 
 function parsePanel(value: string | null): PortfolioPanel {
@@ -34,7 +32,7 @@ function navigate(panel: PortfolioPanel, { slug, section }: { slug?: string; sec
   const wasOpen = parsePanel(params.get("panel"));
   if (panel) params.set("panel", panel);
   else params.delete("panel");
-  if (panel === "projects" && slug && VALID_PROJECTS.has(slug)) params.set("project", slug);
+  if (panel === "projects" && slug) params.set("project", slug);
   else params.delete("project");
   if (panel === "about" && section && section !== "summary") params.set("section", section);
   else params.delete("section");
@@ -45,12 +43,12 @@ function navigate(panel: PortfolioPanel, { slug, section }: { slug?: string; sec
   window.dispatchEvent(new Event(PANEL_CHANGE));
 }
 
-export function usePortfolioPanelState() {
+export function usePortfolioPanelState(projectSlugs?: ReadonlySet<string>) {
   const search = useSyncExternalStore(subscribe, readSearch, () => "");
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const panel = parsePanel(params.get("panel"));
   const slug = params.get("project");
-  const project = panel === "projects" && slug && VALID_PROJECTS.has(slug) ? slug : null;
+  const project = panel === "projects" && slug && projectSlugs?.has(slug) ? slug : null;
   const section = params.get("section");
   const aboutSection: AboutSection = panel === "about" && (section === "stack" || section === "awards") ? section : "summary";
 
@@ -60,7 +58,9 @@ export function usePortfolioPanelState() {
     aboutSection,
     openPanel: useCallback((next: Exclude<PortfolioPanel, null>) => navigate(next), []),
     openAboutSection: useCallback((section: AboutSection) => navigate("about", { section }), []),
-    openProject: useCallback((slug: string) => navigate("projects", { slug }), []),
+    openProject: useCallback((slug: string) => {
+      navigate("projects", { slug: projectSlugs?.has(slug) ? slug : undefined });
+    }, [projectSlugs]),
     showProjectOverview: useCallback(() => navigate("projects"), []),
     closePanel: useCallback(() => navigate(null), []),
   };
