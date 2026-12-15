@@ -55,11 +55,50 @@ async function checkInitialLayout(width, height) {
   await page.close();
 }
 
+// A throw should move the selected sphere without activating its link. The
+// DOM interaction also works on devices that fall back to CSS rendering.
+async function checkSpheres() {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: "no-preference" });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto(new URL("/?panel=about&section=stack", root).href);
+  const stack = page.locator('[aria-labelledby="techstack-title"]');
+  const control = name => stack.getByRole("button", { name, exact: true });
+  const label = stack.locator("#skill-example h3");
+  const python = control("Python");
+  await stack.locator("canvas").waitFor();
+  await python.click({ trial: true });
+  const before = await python.boundingBox();
+  const x = before.x + before.width / 2;
+  const y = before.y + before.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 70, y + 100, { steps: 8 });
+  await page.waitForFunction(top => {
+    const sphere = Array.from(document.querySelectorAll('ul[aria-label="Technology examples"] button'))
+      .find(button => button.textContent === "Python");
+    return sphere && sphere.getBoundingClientRect().top > top + 55;
+  }, before.y);
+  await page.mouse.up();
+  assert.equal(await label.textContent(), "Linux");
+  await control("List view").click();
+  assert.equal(await stack.locator("canvas").count(), 0);
+  await python.click();
+  assert.equal(await label.textContent(), "Python");
+  await control("Spheres").click();
+  await stack.locator("canvas").waitFor();
+  assert.equal(await label.textContent(), "Python");
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
 try {
   for (const [width, height] of [[390, 844], [320, 568], [812, 375]]) {
     await checkInitialLayout(width, height);
   }
   console.log("Mobile device positions stable before and after hydration");
+  await checkSpheres();
+  console.log("Sphere drag and list navigation passed");
 
   for (const [width, height] of [[1366, 768], [390, 844]]) {
     const page = await browser.newPage({
@@ -99,9 +138,31 @@ try {
     await control("Awards Cabinet").click();
     await dialog.locator("#awards-cabinet-title").waitFor();
     assert.equal(await dialog.locator('a[href^="/certifications/certificates/"][href$=".pdf"]').count(), 9);
+    assert.equal(new URL(page.url()).searchParams.get("section"), "awards");
+    const badges = dialog.getByRole("group", { name: "Course certificates" }).getByRole("button");
+    assert.equal(await badges.count(), 9);
+    const files = new Set();
+    const verifications = new Set();
+    for (const badge of await badges.all()) {
+      await badge.press("Enter");
+      assert.equal(await badge.getAttribute("aria-pressed"), "true");
+      const pdf = dialog.getByRole("link", { name: /Open certificate/ });
+      files.add(await pdf.getAttribute("href"));
+      const link = dialog.getByRole("link", { name: /on Credly/ });
+      const url = await link.getAttribute("href");
+      assert.match(url, /^https:\/\/www\.credly\.com\/badges\/[a-f0-9-]{36}$/);
+      verifications.add(url);
+    }
+    assert.equal(files.size, 9);
+    assert.equal(verifications.size, 9);
     await control("Tech Stack").click();
     await dialog.locator("#techstack-title").waitFor();
     assert.equal(await dialog.locator("canvas").count(), 0);
+    assert.equal(new URL(page.url()).searchParams.get("section"), "stack");
+    await control("Python").press("Enter");
+    const example = dialog.locator("#skill-example");
+    assert.equal(await example.locator("h3").textContent(), "Python");
+    assert.match(await example.locator("a").getAttribute("href"), /project=aircraft-game-python-react$/);
 
     await dialog.getByRole("link", { name: "Projects", exact: true }).click();
     const cards = dialog.locator('a[href*="&project="]');
@@ -112,6 +173,22 @@ try {
     await dialog.waitFor({ state: "hidden" });
     assert.equal(new URL(page.url()).search, "?ref=test");
     assert.ok(await opener.evaluate((button) => button === document.activeElement));
+
+    await go("/?panel=about&section=stack");
+    await control("Linux").click();
+    await dialog.locator("#skill-example a").click();
+    await dialog.locator("article h2").waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("project"), "multi-platform-iot-security-lab");
+    assert.equal(new URL(page.url()).searchParams.has("section"), false);
+    await control("Explore my tech stack").click();
+    await dialog.locator("#techstack-title").waitFor();
+    assert.equal(new URL(page.url()).search, "?panel=about&section=stack");
+    await go("/?panel=about&section=awards");
+    await dialog.locator("#awards-cabinet-title").waitFor();
+    await control("Summary").click();
+    await control("Get in touch").click();
+    await dialog.locator("form").waitFor();
+    assert.equal(new URL(page.url()).search, "?panel=contact");
 
     for (const href of hrefs) {
       await page.goto(href);

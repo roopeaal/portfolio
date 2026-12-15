@@ -12,6 +12,7 @@ export const profile = {
   headline: "Final-year ICT Engineering student",
   school: "Metropolia University of Applied Sciences",
   specialization: "Smart IoT Systems · IoT and Networks",
+  careerGoal: "I’m looking for a junior role in networking, Linux administration or cloud infrastructure.",
   aboutIntro:
     "I’m Roope, a final-year ICT engineering student at Metropolia. I study IoT and networks. My favourite part of a project is figuring out what happens between devices, whether I’m tracing a packet through a Linux lab or testing a sensor on a Raspberry Pi Pico.",
   experience:

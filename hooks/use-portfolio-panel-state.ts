@@ -4,6 +4,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { projects } from "@/content/projects";
 
 export type PortfolioPanel = "home" | "about" | "projects" | "contact" | null;
+type AboutSection = "summary" | "stack" | "awards";
 const VALID_PROJECTS = new Set(projects.map((project) => project.slug));
 const PANEL_CHANGE = "portfolio:change";
 
@@ -27,7 +28,7 @@ function subscribe(update: () => void) {
 
 // A panel is a view of the same static document. Push on first open only.
 // Native history writes are synchronous and do not dispatch popstate.
-function navigate(panel: PortfolioPanel, slug?: string) {
+function navigate(panel: PortfolioPanel, { slug, section }: { slug?: string; section?: AboutSection } = {}) {
   const url = new URL(window.location.href);
   const params = url.searchParams;
   const wasOpen = parsePanel(params.get("panel"));
@@ -35,6 +36,8 @@ function navigate(panel: PortfolioPanel, slug?: string) {
   else params.delete("panel");
   if (panel === "projects" && slug && VALID_PROJECTS.has(slug)) params.set("project", slug);
   else params.delete("project");
+  if (panel === "about" && section && section !== "summary") params.set("section", section);
+  else params.delete("section");
 
   if (url.href === window.location.href) return;
   if (panel && !wasOpen) window.history.pushState(null, "", url);
@@ -48,12 +51,16 @@ export function usePortfolioPanelState() {
   const panel = parsePanel(params.get("panel"));
   const slug = params.get("project");
   const project = panel === "projects" && slug && VALID_PROJECTS.has(slug) ? slug : null;
+  const section = params.get("section");
+  const aboutSection: AboutSection = panel === "about" && (section === "stack" || section === "awards") ? section : "summary";
 
   return {
     panel,
     project,
+    aboutSection,
     openPanel: useCallback((next: Exclude<PortfolioPanel, null>) => navigate(next), []),
-    openProject: useCallback((slug: string) => navigate("projects", slug), []),
+    openAboutSection: useCallback((section: AboutSection) => navigate("about", { section }), []),
+    openProject: useCallback((slug: string) => navigate("projects", { slug }), []),
     showProjectOverview: useCallback(() => navigate("projects"), []),
     closePanel: useCallback(() => navigate(null), []),
   };

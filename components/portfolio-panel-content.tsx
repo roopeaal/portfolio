@@ -88,8 +88,12 @@ export function LinkedInPreview() {
 
 export function AboutPanelContent({
   section,
+  onSelectProject,
+  onContact,
   preview = false,
 }: {
+  onSelectProject?: (slug: string) => void;
+  onContact?: () => void;
   section?: "profile" | "direction" | "studies" | "reliability" | "stack" | "awards";
   preview?: boolean;
 }) {
@@ -129,7 +133,7 @@ export function AboutPanelContent({
   }
 
   if (section === "stack") {
-    return <MyTechstack />;
+    return <MyTechstack onSelectProject={onSelectProject} />;
   }
 
   return (
@@ -151,11 +155,16 @@ export function AboutPanelContent({
       />
 
       <div className="relative z-[1] h-full overflow-x-hidden overflow-y-auto">
-        <div className="flex min-h-full flex-col px-4 py-4 md:px-6 md:py-5 lg:h-full lg:min-h-[495px]">
+        <div className="flex min-h-full flex-col px-4 py-4 md:px-6 md:py-5 lg:min-h-[530px]">
           <header className="text-center">
             <p className="mx-auto max-w-[calc(100vw-3rem)] break-words text-[9px] font-semibold uppercase tracking-[0.2em] text-[#c6d1df] sm:max-w-full sm:text-[10px] sm:tracking-[0.28em] md:text-[11px] md:tracking-[0.34em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-              <span className="block">{heroLineTop}</span>
-              <span className="mt-1 block">{heroLineBottom}</span>
+              <span className="hidden sm:block">{heroLineTop}</span>
+              <span className="mt-1 hidden sm:block">{heroLineBottom}</span>
+              <span className="block sm:hidden">{profile.name} · {profile.location}</span>
+              <span className="mt-1 block text-balance sm:hidden">{profile.headline}</span>
+            </p>
+            <p className="mx-auto mt-3 max-w-[48ch] text-balance font-serif text-[clamp(18px,2.1vw,28px)] leading-tight text-[#ffe0a2]">
+              {profile.careerGoal}
             </p>
             <div className="mt-2 flex items-center gap-3">
               <div className="h-px flex-1 bg-[#72829b]/40" />
@@ -164,7 +173,7 @@ export function AboutPanelContent({
             </div>
           </header>
 
-          <div className="mt-4 grid flex-1 items-start gap-5 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(240px,34%)_minmax(0,1fr)] lg:items-center">
+          <div className="mt-2 grid flex-1 items-start gap-5 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(240px,34%)_minmax(0,1fr)] lg:items-center">
             <section
               className="mx-auto w-full max-w-[calc(100vw-3rem)] break-words px-2 text-left text-[13px] leading-7 text-[#d7e0eb] sm:max-w-[680px] lg:max-w-[360px] lg:px-3 lg:text-center lg:text-[clamp(14px,1.08vw,17px)] lg:leading-[1.85]"
               style={{ fontFamily: "Georgia, 'Times New Roman', serif", textShadow: "0 1px 0 rgba(0,0,0,0.28)" }}
@@ -172,8 +181,8 @@ export function AboutPanelContent({
               {leftCopy}
             </section>
 
-            <figure className="flex min-h-[300px] flex-col items-center justify-center lg:h-full lg:min-h-0">
-              <div className="relative h-[320px] w-full max-w-[360px] overflow-hidden lg:h-auto lg:min-h-0 lg:max-w-[400px] lg:flex-1">
+            <figure className="order-first flex min-h-0 flex-col items-center justify-center lg:order-none lg:h-full">
+              <div className="relative h-[clamp(118px,27dvh,300px)] [@media(max-height:600px)]:max-lg:h-[116px] w-full max-w-[360px] overflow-hidden lg:h-[clamp(240px,47dvh,500px)] lg:min-h-0 lg:max-w-[400px]">
                 <Image
                   src={portraitSrc}
                   alt={`${profile.name} vintage portrait`}
@@ -192,14 +201,25 @@ export function AboutPanelContent({
                 >
                   Roope Aaltonen
                 </span>
-                <a
-                  href={profile.cvHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1.5 border-b border-[#ccad6a] py-1 text-sm font-medium text-[#ffe0a2] hover:text-white focus-visible:outline-2"
-                >
-                  View CV (PDF) <span aria-hidden="true">↗</span>
-                </a>
+                <div className="flex flex-wrap items-baseline justify-center gap-x-5">
+                  <a
+                    href={profile.cvHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1.5 border-b border-[#ccad6a] py-1 text-sm font-medium text-[#ffe0a2] hover:text-white focus-visible:outline-2"
+                  >
+                    View CV (PDF) <span aria-hidden="true">↗</span>
+                  </a>
+                  {onContact && (
+                    <button
+                      type="button"
+                      onClick={onContact}
+                      className="mt-2 inline-flex cursor-pointer items-center gap-1.5 border-b border-[#ccad6a] py-1 text-sm! font-medium! text-[#ffe0a2] hover:text-white focus-visible:outline-2"
+                    >
+                      Get in touch <span aria-hidden="true">→</span>
+                    </button>
+                  )}
+                </div>
               </figcaption>
             </figure>
 
@@ -922,11 +942,13 @@ export function ProjectsPanelContent({
   preview = false,
   onSelectProject,
   onShowOverview,
+  onShowSkills,
 }: {
   selectedProjectSlug?: string | null;
   preview?: boolean;
   onSelectProject?: (slug: string) => void;
   onShowOverview?: () => void;
+  onShowSkills?: () => void;
 }) {
   const selectedProject = useMemo(
     () => projects.find((project) => project.slug === selectedProjectSlug) ?? null,
@@ -1032,8 +1054,11 @@ export function ProjectsPanelContent({
   const skillsItems = selectedProject.skillsDemonstrated?.length ? selectedProject.skillsDemonstrated : [selectedProject.learned];
   const employerPointItems = selectedProject.employerPoints ?? [];
   const projectNotes = selectedProject.evidence.filter((item) => extractUrls(item).length === 0);
-  const projectLinks = Array.from(new Set(selectedProject.evidence.flatMap(extractUrls)));
   const heroAction = PROJECT_HERO_ACTIONS[selectedProject.slug] ?? null;
+  const projectLinks = Array.from(new Set([
+    ...(heroAction ? [heroAction.href] : []),
+    ...selectedProject.evidence.flatMap(extractUrls),
+  ]));
   const activeHeroActionCue = heroActionCue?.slug === selectedProject.slug ? heroActionCue : null;
   const projectSectionClass = "border-t border-[#c7dda7] pt-5";
   const projectHeadingClass = "text-[13px] font-semibold uppercase tracking-[0.18em] text-[#244a73]";
@@ -1049,6 +1074,21 @@ export function ProjectsPanelContent({
             {selectedProject.title}
           </h2>
           <p className="mt-4 max-w-[calc(100vw-3.5rem)] break-words text-[16px] leading-7 text-[#24405f] md:max-w-[76ch] md:text-[17px] md:leading-8">{selectedProject.summary}</p>
+          {projectLinks.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {projectLinks.map((url, linkIndex) => (
+                <a
+                  key={url}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-full border border-[#9cc47a] bg-[#f8fff0] px-3 py-1.5 text-[12px] font-semibold text-[#173b72] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3d7f35]"
+                >
+                  {url === heroAction?.href ? heroAction.label : url.includes("onrender.com") ? "Open live demo" : url.startsWith("https://github.com/") ? "View on GitHub" : `Reference ${linkIndex + 1}`}
+                </a>
+              ))}
+            </div>
+          ) : null}
         </header>
 
         <figure className="mt-6 max-w-[calc(100vw-3.5rem)] overflow-hidden rounded-[14px] border border-[#a5ca86] bg-[#edf8df] md:max-w-none">
@@ -1111,11 +1151,6 @@ export function ProjectsPanelContent({
               </div>
             )}
           </div>
-          {heroAction ? (
-            <figcaption className="border-t border-[#b7d79b] bg-[#f8fff0] px-3 py-2 text-[12px] font-semibold text-[#173b72] md:hidden">
-              {heroAction.label} ↗
-            </figcaption>
-          ) : null}
         </figure>
 
         <section className={`${projectSectionClass} mt-7`}>
@@ -1180,7 +1215,7 @@ export function ProjectsPanelContent({
 
         {employerPointItems.length > 0 ? (
           <section className={`${projectSectionClass} mt-7`}>
-            <h3 className={projectHeadingClass}>Employer-facing points</h3>
+            <h3 className={projectHeadingClass}>Key takeaways</h3>
             <ol className={projectListClass}>
               {employerPointItems.map((item, itemIndex) => (
                 <li key={item} className="grid grid-cols-[2rem_1fr] gap-2">
@@ -1206,24 +1241,17 @@ export function ProjectsPanelContent({
           </section>
         ) : null}
 
-        {projectLinks.length > 0 ? (
-          <section className={`${projectSectionClass} mt-7`}>
-            <h3 className={projectHeadingClass}>Relevant links</h3>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {projectLinks.map((url, linkIndex) => (
-                <a
-                  key={url}
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-full border border-[#9cc47a] bg-[#f8fff0] px-3 py-1.5 text-[12px] font-semibold text-[#173b72] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3d7f35]"
-                >
-                  {url.includes("onrender.com") ? "Open live demo" : url.startsWith("https://github.com/") ? "View on GitHub" : `Reference ${linkIndex + 1}`}
-                </a>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        <footer className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#c7dda7] pt-4 text-sm text-[#173b72]">
+          <button type="button" className="cursor-pointer py-2 font-semibold! hover:underline" onClick={onShowOverview}>
+            <span aria-hidden="true">←</span> All projects
+          </button>
+          <button type="button" className="cursor-pointer py-2 font-semibold! hover:underline" onClick={onShowSkills}>
+            Explore my tech stack
+          </button>
+          <a className="py-2 font-semibold hover:underline" href={profile.cvHref} target="_blank" rel="noopener noreferrer">
+            View CV (PDF) <span aria-hidden="true">↗</span>
+          </a>
+        </footer>
       </article>
     </div>
   );

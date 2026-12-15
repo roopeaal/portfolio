@@ -1180,7 +1180,9 @@ export function TopologyHero() {
   const {
     panel: openWindow,
     project: selectedProjectSlug,
+    aboutSection,
     openPanel,
+    openAboutSection,
     openProject,
     showProjectOverview,
     closePanel,
@@ -1213,7 +1215,6 @@ export function TopologyHero() {
   const [routerPowerOn, setRouterPowerOn] = useState(true);
   const [routerSignalLevel, setRouterSignalLevel] = useState<0 | 1 | 2>(2);
   const [routerWifiReady, setRouterWifiReady] = useState(true);
-  const [aboutSection, setAboutSection] = useState<"summary" | "stack" | "awards">("summary");
   const [contactSection, setContactSection] = useState<"overview">("overview");
   const [sceneMetrics, setSceneMetrics] = useState(VIEWBOX);
   const useChromeMobileCableAlignment = useMemo(() => isChromeLikeBrowser(), []);
@@ -1315,22 +1316,22 @@ export function TopologyHero() {
         id: "summary",
         label: "Summary",
         active: aboutSection === "summary",
-        onSelect: () => setAboutSection("summary"),
+        onSelect: () => openAboutSection("summary"),
       },
       {
         id: "stack",
         label: "Tech Stack",
         active: aboutSection === "stack",
-        onSelect: () => setAboutSection("stack"),
+        onSelect: () => openAboutSection("stack"),
       },
       {
         id: "awards",
         label: "Awards Cabinet",
         active: aboutSection === "awards",
-        onSelect: () => setAboutSection("awards"),
+        onSelect: () => openAboutSection("awards"),
       },
     ],
-    [aboutSection],
+    [aboutSection, openAboutSection],
   );
 
   const projectsSidebarItems = useMemo<PanelSidebarItem[]>(
@@ -2357,7 +2358,11 @@ export function TopologyHero() {
       >
         {openWindow === "home" ? <LinkedInPreview /> : null}
         {openWindow === "about" ? (
-          <AboutPanelContent section={aboutSection === "summary" ? "profile" : aboutSection} />
+          <AboutPanelContent
+            section={aboutSection === "summary" ? "profile" : aboutSection}
+            onSelectProject={selectProject}
+            onContact={() => openWindowState("contact")}
+          />
         ) : null}
         {openWindow === "projects" ? (
           <ProjectsPanelContent
@@ -2365,6 +2370,7 @@ export function TopologyHero() {
             selectedProjectSlug={selectedProjectSlug}
             onSelectProject={selectProject}
             onShowOverview={showProjectOverview}
+            onShowSkills={() => openAboutSection("stack")}
           />
         ) : null}
         {openWindow === "contact" ? <ContactPanelContent section={contactSection} /> : null}
