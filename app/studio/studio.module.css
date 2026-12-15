@@ -1,0 +1,282 @@
+/* The preview has no theme switch, storage, external fonts or extra scripts. */
+.studio :global(.pt-ui) {
+  --ink: #eaf5fb;
+  --secondary: #a1b5c9;
+  --mint: #78ebcc;
+  --edge: #27394b;
+  --rail: #0c1622;
+  --mono: "SFMono-Regular", Menlo, ui-monospace, Consolas, "Liberation Mono", monospace;
+  --gutter: clamp(14px, 2.2vw, 42px);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  background: var(--rail);
+}
+
+/* Dark drafting surface. The two overlays never intercept dragging. */
+.studio :global(.topology-board) {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 76% 18%, #15505866, transparent 53%),
+    radial-gradient(ellipse at 14% 82%, #183c6875, transparent 58%),
+    #091420;
+}
+.studio :global(.topology-board)::before,
+.studio :global(.topology-board)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.studio :global(.topology-board)::before {
+  inset: 0;
+  background:
+    radial-gradient(circle, #84bcd335 0.9px, transparent 1.15px) center / 24px 24px,
+    url("./contours.svg") center / 100% 100% no-repeat;
+  box-shadow: inset 0 0 98px #020a1552;
+}
+.studio :global(.topology-board)::after {
+  --tick: linear-gradient(#85c8d480 0 0);
+  inset: 15px;
+  background:
+    var(--tick) top left, var(--tick) top right,
+    var(--tick) bottom left, var(--tick) bottom right,
+    var(--tick) top left, var(--tick) top right,
+    var(--tick) bottom left, var(--tick) bottom right;
+  background-size: 15px 1px,15px 1px,15px 1px,15px 1px,1px 15px,1px 15px,1px 15px,1px 15px;
+  background-repeat: no-repeat;
+}
+.studio :global(.topology-guides) {
+  opacity: .14;
+}
+.studio :global(.topology-wire) {
+  stroke: #70d5cb;
+  stroke-width: 2.4px;
+  filter: drop-shadow(0 0 4px #4cc8bc80);
+}
+.studio :global(.topology-wireless) {
+  stroke: #9dc5e4;
+  stroke-width: 1.9px;
+  stroke-dasharray: 2 8;
+  opacity: .85;
+}
+.studio :global(.topology-indicator) {
+  fill: #8af8bd;
+  stroke: #123942;
+  stroke-width: 1.1;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 5px #69eaa997);
+}
+
+/* Hardware and engraved legends. The original transforms, layers, sockets
+   and hit boxes stay under the control of the topology component. */
+.studio :global(.device-stage) {
+  filter: drop-shadow(0 14px 11px #020812bf) drop-shadow(0 0 23px #79b5d043) !important;
+}
+.studio :global(.device-label) {
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 1px 2px #07111c, 0 1px 6px #07111c !important;
+}
+.studio :global(.device-label)::before {
+  position: absolute;
+  content: "";
+  z-index: -1;
+  inset: -9px -16px;
+  background: radial-gradient(ellipse, #0d1d2d 10%, #0d1d2dd6 46%, transparent 72%);
+}
+.studio :global(.device-label) > p:first-child {
+  font: 500 12px/1.2 var(--mono);
+  color: #93dfcf;
+  letter-spacing: .13em;
+}
+.studio :global(.device-label) > p:last-child {
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 640;
+  letter-spacing: -.032em;
+}
+.studio [data-device]:focus-visible {
+  outline-color: var(--mint);
+}
+.studio [data-device]:is(:focus-visible, :hover) :global(.device-label) > p:last-child {
+  color: var(--mint);
+}
+.studio [data-device]:is(:focus-visible, :hover) :global(.device-stage) {
+  filter: drop-shadow(0 15px 13px #020812bd) drop-shadow(0 0 20px #66e4ce61) !important;
+}
+
+/* A tall browser also stretches the transparent button. Align each
+   illustration with its cable endpoint, independently of that extra height.
+   The switch has measured port positions and stays vertically centered. */
+.studio :global(.topology-node:not([data-mobile],[data-node="projects"]) .device-stage) {
+  position: absolute;
+  inset: 0;
+}
+.studio :global(.topology-node:not([data-mobile]) .device-label) {
+  top: var(--initial-label, var(--legend-y)) !important;
+}
+.studio [data-node="about"] { --legend-y: 196px; }
+.studio [data-node="projects"] { --legend-y: max(181px, calc(50% + 79px)); }
+.studio [data-node="home"] { --legend-y: 221px; }
+.studio [data-node="contact"] { --legend-y: 209px; }
+
+/* The router's cable anchor is at 74% of the node width. On ultrawide
+   monitors the node outgrows its fixed-size artwork. Keep the port covered. */
+.studio :global(.topology-node[data-node="about"]:not([data-mobile]) :is(.device-stage,.device-label)) {
+  translate: max(0px, 24% - 76px) 0;
+}
+
+/* The original two bars share one line when there is room. */
+.studio :global(.pt-ui) > h1,
+.studio :global(.topology-tools),
+.studio :global(.topology-transport) {
+  padding-inline: var(--gutter);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--secondary);
+}
+.studio :global(.pt-ui) > h1 {
+  justify-content: flex-start;
+  font-size: 13px;
+  letter-spacing: -.015em;
+  font-weight: 460;
+  gap: 12px;
+}
+.studio :global(.pt-ui) > h1::before {
+  content: "";
+  height: 32px;
+  width: 32px;
+  background: url("./mark.svg") center / contain no-repeat;
+}
+.studio :global(.pt-ui) > h1 > span > span {
+  color: var(--ink);
+  font-weight: 670;
+  font-size: 18px;
+  letter-spacing: -.035em;
+  margin-right: .25em;
+}
+.studio :global(.topology-tools) {
+  border-bottom: 1px solid var(--edge);
+}
+.studio :global(.topology-tools) > div {
+  gap: 4px;
+}
+.studio :global(.topology-tools) span,
+.studio :global(.topology-transport) > div:last-child span {
+  color: var(--secondary);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font-weight: 510;
+}
+.studio :global(.topology-tools) > div:first-child > span:first-child,
+.studio :global(.topology-transport) > div:last-child > span:first-child {
+  color: var(--mint);
+  border-color: #35625f;
+  background: #123235;
+}
+.studio :global(.topology-tools) > div:first-child > span:last-child {
+  font: 11px var(--mono);
+  padding-left: 12px;
+  min-width: 130px;
+}
+.studio :global(.topology-tools) > div:last-child > span:not(:first-child,:last-child) {
+  color: #b7c8d9;
+  font: 13px var(--mono);
+  background: #142333;
+  border-color: #243648;
+}
+.studio :global(#workspace-time) {
+  color: var(--ink);
+  padding: 0 0 0 18px;
+  font: 13px var(--mono);
+  letter-spacing: .045em;
+  font-variant-numeric: tabular-nums;
+}
+.studio :global(#workspace-time)::before,
+.studio :global(.topology-transport) > div:last-child span:first-child::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  display: inline-block;
+  background: var(--mint);
+  border-radius: 50%;
+  box-shadow: 0 0 7px #65f8bf7d;
+  vertical-align: 2px;
+  margin-right: 9px;
+}
+.studio :global(.topology-transport) {
+  box-shadow: inset 0 1px var(--edge);
+}
+.studio :global(.topology-transport) > div:first-child span {
+  font: 13px var(--mono);
+  color: var(--ink);
+  letter-spacing: .025em;
+}
+.studio :global(.topology-transport) button {
+  color: #d3e2ef;
+  background: #162739;
+  border-color: #30455a;
+  box-shadow: inset 0 1px #ffffff08;
+}
+.studio :global(.topology-transport) button:is(:hover, :focus-visible) {
+  background: #1b3842;
+  color: var(--mint);
+  border-color: #528681;
+}
+
+@media (width >= 1250px) {
+  /* Let the shared noscript rule hide the interactive surface. */
+  :where(.studio :global(.pt-ui)) { display: flex; }
+  .studio :global(.pt-ui) > h1,
+  .studio :global(.topology-tools) {
+    position: relative;
+    inset: auto;
+    height: 58px;
+    border-bottom: 1px solid var(--edge);
+  }
+  .studio :global(.pt-ui) > h1 {
+    padding-right: 12px;
+    line-height: 1.4;
+  }
+  .studio :global(.pt-ui) > h1::before { flex-shrink: 0; }
+  .studio :global(.topology-tools) {
+    flex: 1 0 auto;
+    padding-left: 0;
+    justify-content: flex-end;
+    column-gap: clamp(20px, 3.2vw, 72px);
+  }
+  .studio :global(.topology-tools) > div:first-child > span:not(:last-child) {
+    height: 29px;
+    padding-inline: 12px;
+  }
+}
+@media (width < 1250px) {
+  .studio :global(.pt-ui) > h1 {
+    gap: 8px;
+    height: 29px;
+  }
+  .studio :global(.pt-ui) > h1::before {
+    width: 22px;
+    height: 22px;
+  }
+  .studio :global(.pt-ui) > h1 > span > span { font-size: 15px; }
+  .studio :global(.topology-tools) { top: 28px; height: 30px; }
+  .studio :global(.topology-tools) > div:last-child > span:not(:first-child,:last-child) {
+    height: 21px;
+    width: 22px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 735px), (max-height: 635px) {
+  .studio :global(.topology-board)::after { inset: 9px; }
+  .studio :global(.device-label) > p:first-child { font-size: 10.5px; letter-spacing: .11em; }
+  .studio :global(.device-label) > p:last-child { font-size: 17px; }
+}
+@media (max-width: 639px) {
+  .studio :global(.pt-ui) > h1 { font-size: 12px; }
+  .studio :global(#workspace-time) { font-size: 12px; }
+  .studio :global(.topology-transport) > div:first-child { width: 100%; }
+  .studio :global(.topology-transport) > div:first-child span { margin-right: auto; }
+}

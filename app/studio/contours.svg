@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 960" fill="none" preserveAspectRatio="none">
+  <defs>
+    <path id="coast" vector-effect="non-scaling-stroke" d="M450 -90C534 156 715 -15 881 100S1052 144 1168 126 1243 258 1348 292 1476 284 1480 418 1688 558 1740 674"/>
+    <g id="band">
+      <use xlink:href="#coast"/>
+      <use xlink:href="#coast" transform="translate(30 -10) scale(.99)"/>
+      <use xlink:href="#coast" transform="translate(60 -20) scale(.98)"/>
+      <use xlink:href="#coast" transform="translate(90 -30) scale(.97)"/>
+      <use xlink:href="#coast" transform="translate(120 -40) scale(.96)"/>
+    </g>
+    <g id="slope" stroke="#74d2cc" stroke-width=".85">
+      <use xlink:href="#band" opacity=".055"/>
+      <use xlink:href="#band" transform="translate(150 -50) scale(.95)" opacity=".10"/>
+      <use xlink:href="#band" transform="translate(292 -98) scale(.9)" opacity=".15"/>
+      <use xlink:href="#band" transform="translate(427 -143) scale(.86)" opacity=".18"/>
+      <use xlink:href="#band" transform="translate(556 -186) scale(.82)" opacity=".21"/>
+      <use xlink:href="#band" transform="translate(679 -227) scale(.78)" opacity=".24"/>
+    </g>
+  </defs>
+  <use xlink:href="#slope" transform="translate(38 17)"/>
+  <use xlink:href="#slope" transform="translate(1520 935) rotate(180) scale(.97 1.2)"/>
+</svg>

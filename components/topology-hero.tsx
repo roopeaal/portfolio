@@ -2065,7 +2065,7 @@ export function TopologyHero() {
           onForward={forwardSimulationClock}
         />
 
-        <div className="absolute inset-x-0 bottom-[50px] top-[58px] px-1 pb-2 pt-2 sm:bottom-[54px] sm:px-2 md:px-2 xl:px-1 2xl:px-0">
+        <div className="topology-board absolute inset-x-0 bottom-[50px] top-[58px] px-1 pb-2 pt-2 sm:bottom-[54px] sm:px-2 md:px-2 xl:px-1 2xl:px-0">
           <div className="relative h-full w-full">
             <div className="relative h-full w-full">
               <div
@@ -2074,7 +2074,7 @@ export function TopologyHero() {
                 style={sceneMetrics === VIEWBOX ? { container: "initial-scene / size" } : undefined}
               >
                 {isMobileTopology ? (
-                  <div className="pointer-events-none absolute inset-0 z-[6]" aria-hidden="true">
+                  <div className="topology-guides pointer-events-none absolute inset-0 z-[6]" aria-hidden="true">
                     <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-[#d7dbe0]/82" />
                     {mobileLayout?.singleRow ? (
                       <>
@@ -2382,15 +2382,15 @@ export function TopologyHero() {
 function TopTitleBar() {
   return (
     <h1 className="absolute inset-x-0 top-0 z-40 flex h-[30px] items-center justify-center border-b border-[#cfcfcf] bg-[linear-gradient(180deg,#f5f5f5_0%,#e9e9e9_100%)] px-3 text-[12px] font-medium text-[#565656] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] sm:px-4 sm:text-[13px]">
-      <span className="hidden sm:inline">Roope Aaltonen · ICT Engineering Portfolio · Networks, IoT and Software</span>
-      <span className="sm:hidden">Roope Aaltonen · Network Portfolio</span>
+      <span className="hidden sm:inline"><span>Roope Aaltonen </span>· ICT Engineering Portfolio · Networks, IoT and Software</span>
+      <span className="sm:hidden"><span>Roope Aaltonen</span> · Network Portfolio</span>
     </h1>
   );
 }
 
 function TopBlueBar({ currentTime, mousePosition }: { currentTime: number | null; mousePosition: { x: number; y: number } }) {
   return (
-    <div className="absolute inset-x-0 top-[30px] z-40 flex h-[28px] items-center justify-between bg-[#062f5d] px-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:px-3">
+    <div className="topology-tools absolute inset-x-0 top-[30px] z-40 flex h-[28px] items-center justify-between bg-[#062f5d] px-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:px-3">
       <div className="flex min-w-0 items-center gap-1 text-[11px] sm:gap-1.5 sm:text-[12px]">
         <span className="inline-flex h-[22px] items-center rounded-[14px] border border-[#8899b1] bg-[rgba(255,255,255,0.04)] px-2 font-medium text-white/62 sm:h-[24px] sm:px-3">Logical</span>
         <span className="hidden h-[24px] items-center rounded-[14px] border border-[#8899b1] bg-[rgba(255,255,255,0.03)] px-3 font-medium text-white/65 min-[390px]:inline-flex">Physical</span>
@@ -2414,7 +2414,7 @@ function TopBlueBar({ currentTime, mousePosition }: { currentTime: number | null
 
 function BottomBlueBar({ elapsedSeconds, onReset, onForward }: { elapsedSeconds: number; onReset: () => void; onForward: () => void }) {
   return (
-    <div className="absolute inset-x-0 bottom-0 z-40 flex h-[50px] items-center justify-between bg-[#062f5d] px-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:h-[54px] sm:px-3">
+    <div className="topology-transport absolute inset-x-0 bottom-0 z-40 flex h-[50px] items-center justify-between bg-[#062f5d] px-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:h-[54px] sm:px-3">
       <div className="flex items-center gap-1.5 text-[12px] sm:gap-2 sm:text-[13px]">
         <span className="min-w-[92px] sm:min-w-[112px]">Time: {formatElapsed(elapsedSeconds)}</span>
 
@@ -2901,6 +2901,7 @@ const CableSegment = memo(function CableSegment({
     <path
       d={path}
       fill="none"
+      className="topology-wire"
       stroke={WIRED_CABLE_STROKE}
       strokeWidth={WIRED_CABLE_WIDTH}
       strokeLinecap="round"
@@ -2920,6 +2921,7 @@ const WirelessCable = memo(function WirelessCable({ from, to, online }: { from: 
       <path
         d={wirelessPath}
         fill="none"
+        className="topology-wireless"
         stroke={WIRELESS_CABLE_STROKE}
         strokeWidth={WIRELESS_CABLE_WIDTH}
         strokeLinecap="round"
@@ -2950,7 +2952,7 @@ const StatusTriangle = memo(function StatusTriangle({ x, y, sceneMetrics }: { x:
     { x: x - halfWidth, y: y + bottomHeight },
     { x: x + halfWidth, y: y + bottomHeight },
   ].map(svgPoint).join(" ");
-  return <polygon points={points} fill="#43c729" opacity={1} />;
+  return <polygon className="topology-indicator" points={points} fill="#43c729" opacity={1} />;
 });
 
 const StatusOrb = memo(function StatusOrb({ x, y, tick, sceneMetrics }: { x: number; y: number; tick: number; sceneMetrics: SceneMetrics }) {
