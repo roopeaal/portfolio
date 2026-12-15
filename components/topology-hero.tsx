@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,18 +15,19 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { PacketWindow } from "@/components/packet-window";
 import { RetroComputer } from "@/components/retro-computer";
 import {
   AboutPanelContent,
   ContactPanelContent,
-  HomePanelContent,
+  LinkedInPreview,
   PROJECTS_OVERVIEW_HREF,
   ProjectsPanelContent,
   getProjectHref,
   type PanelSidebarItem,
 } from "@/components/portfolio-panel-content";
+import { profile } from "@/content/profile";
 import { projects } from "@/content/projects";
 import { usePortfolioPanelState } from "@/hooks/use-portfolio-panel-state";
 
@@ -121,11 +123,13 @@ const INITIAL_NODE_POSITIONS: Record<NodeKey, NodePosition> = {
 
 const MOBILE_TOPOLOGY_BREAKPOINT = 720;
 const COMPACT_TOPOLOGY_BREAKPOINT = 1100;
-const MOBILE_DEVICE_SCALE: Record<NodeKey, number> = {
-  about: 0.66,
-  projects: 0.67,
-  home: 0.7,
-  contact: 0.72,
+const MOBILE_NODE_WIDTH = 156;
+const MOBILE_LABEL_HEIGHT = 42;
+const MOBILE_LABEL_TOP: Record<NodeKey, number> = {
+  about: 149,
+  projects: 122,
+  home: 168,
+  contact: 168,
 };
 const MOBILE_DEVICE_VISUAL_SCALE: Record<NodeKey, number> = {
   about: 0.72,
@@ -133,28 +137,6 @@ const MOBILE_DEVICE_VISUAL_SCALE: Record<NodeKey, number> = {
   home: 0.8,
   contact: 0.8,
 };
-const MOBILE_LABEL_WIDTH: Record<NodeKey, number> = {
-  about: 184,
-  projects: 116,
-  home: 136,
-  contact: 164,
-};
-const MOBILE_DEVICE_CENTER_NUDGE_X: Record<NodeKey, number> = {
-  about: 0,
-  projects: 0,
-  home: -10,
-  contact: 0,
-};
-const MOBILE_DEVICE_CENTER_NUDGE_Y: Record<NodeKey, number> = {
-  about: 0,
-  projects: 24,
-  home: 0,
-  contact: 0,
-};
-const MOBILE_SWITCH_LABEL_NUDGE_X = 0;
-const MOBILE_SWITCH_PLUG_NUDGE_X = 0;
-const MOBILE_SWITCH_PLUG_NUDGE_Y = 8;
-const MOBILE_SWITCH_LABEL_NUDGE_Y = 0;
 const MOBILE_AUTO_ANIMATION_SEQUENCE: NodeKey[] = ["about", "projects", "contact", "home"];
 const MOBILE_AUTO_ANIMATION_DURATION: Record<NodeKey, number> = {
   about: 3000,
@@ -297,46 +279,36 @@ function isChromeLikeBrowser() {
   return chromeLike && !excluded;
 }
 
-function getMobileHomeNodePositions(metrics: { width: number; height: number }): Record<NodeKey, NodePosition> {
-  const sceneWidth = Math.max(metrics.width, 1);
-  const sceneHeight = Math.max(metrics.height, 1);
-  const rootWidthPx = sceneWidth * (UNIFIED_DEVICE_WIDTH / VIEWBOX.width);
-  const pxToViewX = (visualLeft: number) => (visualLeft / sceneWidth) * VIEWBOX.width;
-  const pxToViewY = (visualTop: number) => (visualTop / sceneHeight) * VIEWBOX.height;
+function getMobileLayout({ width, height }: SceneMetrics) {
+  // A short landscape viewport has room for the four connected devices in one row.
+  const singleRow = height < 380 && width >= 480;
+  const cellWidth = width / (singleRow ? 4 : 2);
+  const cellHeight = height / (singleRow ? 1 : 2);
+  const tallestNode = Math.max(...Object.values(MOBILE_LABEL_TOP)) + MOBILE_LABEL_HEIGHT;
+  const scale = Math.min(1, cellWidth / (MOBILE_NODE_WIDTH + 4), cellHeight / (tallestNode + 16));
 
-  const positionInCell = (
-    node: NodeKey,
-    column: 0 | 1,
-    row: 0 | 1,
-  ): NodePosition => {
-    const cellWidth = sceneWidth / 2;
-    const cellHeight = sceneHeight / 2;
-    const centerX = cellWidth * (column + 0.5);
-    const centerY = cellHeight * (row + 0.5);
-    const visualScale = MOBILE_DEVICE_VISUAL_SCALE[node];
-    const visualHeight = UNIFIED_DEVICE_HEIGHT * visualScale;
-    const visualCenterOffsetX = ((visualScale - 1) * UNIFIED_DEVICE_WIDTH) / 2 + MOBILE_DEVICE_CENTER_NUDGE_X[node];
-    const labelReserve = node === "contact" ? 66 : node === "projects" ? 50 : 58;
-    const contentHeight = visualHeight + labelReserve;
-    const rowLift = row === 0 ? 28 : 4;
-    const topPx = clamp(
-      centerY - contentHeight / 2 - rowLift + MOBILE_DEVICE_CENTER_NUDGE_Y[node],
-      10,
-      Math.max(10, sceneHeight - contentHeight - 10),
-    );
-    const leftPx = clamp(centerX - rootWidthPx / 2 - visualCenterOffsetX, 4, Math.max(4, sceneWidth - rootWidthPx - 4));
+  function position(node: NodeKey, column: number, row: number): NodePosition {
+    const nodeHeight = (MOBILE_LABEL_TOP[node] + MOBILE_LABEL_HEIGHT) * scale;
+    const rowHeight = !singleRow && row === 0 ? MOBILE_LABEL_TOP.about + MOBILE_LABEL_HEIGHT : tallestNode;
+    const freeSpace = cellHeight - rowHeight * scale;
+    const rowLift = row === 0 && !singleRow ? clamp(freeSpace / 2 - 12, 0, 28) : 0;
+    const top = cellHeight * (row + 1) - freeSpace / 2 - nodeHeight - rowLift;
 
     return {
-      x: pxToViewX(leftPx),
-      y: pxToViewY(topPx),
+      x: cssPixelsToViewboxX(cellWidth * (column + 0.5), width) - UNIFIED_DEVICE_WIDTH / 2,
+      y: cssPixelsToViewboxY(top, height),
     };
-  };
+  }
 
   return {
-    about: positionInCell("about", 0, 0),
-    projects: positionInCell("projects", 1, 0),
-    home: positionInCell("home", 0, 1),
-    contact: positionInCell("contact", 1, 1),
+    singleRow,
+    scale,
+    positions: {
+      about: position("about", singleRow ? 1 : 0, 0),
+      projects: position("projects", singleRow ? 2 : 1, 0),
+      home: position("home", singleRow ? 3 : 0, singleRow ? 0 : 1),
+      contact: position("contact", singleRow ? 0 : 1, singleRow ? 0 : 1),
+    },
   };
 }
 
@@ -942,16 +914,6 @@ const NODE_COLLISION_SHAPES: Record<
   },
 };
 
-function getAttachPoint(node: NodeKey, positions: Record<NodeKey, NodePosition>) {
-  const { x, y } = positions[node];
-  const { width, deviceHeight } = NODE_META[node];
-
-  return {
-    x: x + width / 2,
-    y: y + deviceHeight / 2,
-  };
-}
-
 function cssPixelsToViewboxX(pixels: number, sceneWidth: number) {
   return pixels * (VIEWBOX.width / Math.max(sceneWidth, 1));
 }
@@ -960,7 +922,7 @@ function cssPixelsToViewboxY(pixels: number, sceneHeight: number) {
   return pixels * (VIEWBOX.height / Math.max(sceneHeight, 1));
 }
 
-function getDesktopDevicePoint(
+function getDevicePoint(
   node: NodeKey,
   positions: Record<NodeKey, NodePosition>,
   localX: number,
@@ -985,28 +947,12 @@ function getDesktopDeviceContentOffsetY(node: NodeKey, sceneHeight: number) {
   return Math.max(0, (wrapperHeightPx - deviceHeight) / 2);
 }
 
-function getMobileDeviceCenterOffsetX(node: NodeKey, sceneWidth = VIEWBOX.width) {
-  const visualScale = MOBILE_DEVICE_VISUAL_SCALE[node];
-  const cssOffset = ((visualScale - 1) * UNIFIED_DEVICE_WIDTH) / 2 + MOBILE_DEVICE_CENTER_NUDGE_X[node];
-  return cssOffset * (VIEWBOX.width / Math.max(sceneWidth, 1));
-}
-
-function getRouterCableAttachPoint(positions: Record<NodeKey, NodePosition>, mobile = false, sceneWidth = VIEWBOX.width) {
-  const { x, y } = positions.about;
-  const { width } = NODE_META.about;
-
-  return {
-    x: x + (mobile ? width / 2 + getMobileDeviceCenterOffsetX("about", sceneWidth) : width * 0.74),
-    y: y + 126,
-  };
-}
-
 function getDesktopRouterCableAttachPoint(
   positions: Record<NodeKey, NodePosition>,
   sceneMetrics: SceneMetrics,
   layoutScale: number,
 ) {
-  const point = getDesktopDevicePoint(
+  const point = getDevicePoint(
     "about",
     positions,
     UNIFIED_DEVICE_WIDTH * 0.74,
@@ -1041,8 +987,9 @@ function getAnimatedDevicePoint(
   positions: Record<NodeKey, NodePosition>,
   activeNode: NodeKey | null,
   draggingNode: NodeKey | null,
-  layoutScale = 1,
-  sceneMetrics?: SceneMetrics,
+  layoutScale: number,
+  sceneMetrics: SceneMetrics,
+  mobile: boolean,
 ) {
   if (activeNode !== node || draggingNode === node) {
     return point;
@@ -1050,18 +997,14 @@ function getAnimatedDevicePoint(
 
   const { width, deviceHeight } = NODE_META[node];
   const centerX = positions[node].x + width / 2;
-  const contentOffsetY = sceneMetrics && node === "projects"
+  const contentOffsetY = !mobile && node === "projects"
     ? getDesktopDeviceContentOffsetY(node, sceneMetrics.height)
     : 0;
-  const centerY = sceneMetrics
-    ? positions[node].y + cssPixelsToViewboxY(
-        (contentOffsetY + deviceHeight / 2) * layoutScale,
-        sceneMetrics.height,
-      )
-    : positions[node].y + (deviceHeight * layoutScale) / 2;
-  const hoverLift = sceneMetrics
-    ? cssPixelsToViewboxY(4 * layoutScale, sceneMetrics.height)
-    : 4 * layoutScale;
+  const centerY = positions[node].y + cssPixelsToViewboxY(
+    (contentOffsetY + deviceHeight / 2) * layoutScale,
+    sceneMetrics.height,
+  );
+  const hoverLift = cssPixelsToViewboxY(4 * layoutScale, sceneMetrics.height);
   const scale = 1.035;
 
   return {
@@ -1078,29 +1021,22 @@ function getSwitchCableStubEnd(
   sceneHeight = VIEWBOX.height,
   layoutScale = 1,
 ) {
-  const { x, y } = positions.projects;
   const portIndex = port === "left" ? SWITCH_LEFT_CABLE_PORT_INDEX : SWITCH_RIGHT_CABLE_PORT_INDEX;
   const portOffset = SWITCH_PORT_CENTERS[portIndex];
   const horizontalOffset = port === "left" ? SWITCH_LEFT_STUB_X_OFFSET : SWITCH_RIGHT_STUB_X_OFFSET;
   const baseOffset = portOffset + horizontalOffset;
-  const projectNodeWidth = NODE_META.projects.width;
 
   if (compact) {
-    const switchScale = MOBILE_DEVICE_VISUAL_SCALE.projects;
-    const wrapperWidthPx = sceneWidth * (projectNodeWidth / VIEWBOX.width);
-    const centeredChildLeftPx = (wrapperWidthPx - projectNodeWidth) / 2;
-    const xOffsetPx = centeredChildLeftPx + baseOffset * switchScale + MOBILE_SWITCH_PLUG_NUDGE_X;
-    const yOffsetPx = (MOBILE_SWITCH_INLINE_STUB_Y + MOBILE_SWITCH_PLUG_NUDGE_Y) * switchScale;
-
-    return {
-      x: x + xOffsetPx * (VIEWBOX.width / Math.max(sceneWidth, 1)),
-      y: y + yOffsetPx * (VIEWBOX.height / Math.max(sceneHeight, 1)),
-    };
+    return getDevicePoint(
+      "projects", positions, baseOffset, SWITCH_DESKTOP_PORT_ANCHOR_Y,
+      { width: sceneWidth, height: sceneHeight },
+      layoutScale * MOBILE_DEVICE_VISUAL_SCALE.projects,
+    );
   }
 
   const contentOffsetY = getDesktopDeviceContentOffsetY("projects", sceneHeight);
 
-  return getDesktopDevicePoint(
+  return getDevicePoint(
     "projects",
     positions,
     baseOffset,
@@ -1133,28 +1069,16 @@ function getPreviewStyle(node: NodeKey, positions: Record<NodeKey, NodePosition>
   };
 }
 
-function getNodeLabelLayout(node: NodeKey, mobile = false) {
-  const meta = NODE_META[node];
-  const mobileScale = MOBILE_DEVICE_VISUAL_SCALE[node];
-  const labelOffsetY = meta.labelOffsetY ?? 0;
-  const labelOffsetX = meta.labelOffsetX ?? 0;
-  const mobileLabelOffsetY = node === "projects" ? -16 : node === "contact" ? 36 : labelOffsetY * 0.7;
-  const mobileVisualCenterOffsetX =
-    ((mobileScale - 1) * UNIFIED_DEVICE_WIDTH) / 2 +
-    MOBILE_DEVICE_CENTER_NUDGE_X[node] +
-    (node === "projects" ? MOBILE_SWITCH_LABEL_NUDGE_X : 0);
-  const mobileLabelOffsetX = labelOffsetX + mobileVisualCenterOffsetX;
-  const desktopLabelTop = meta.deviceHeight + NODE_LABEL_GAP + labelOffsetY;
-  const labelTop = mobile
-    ? node === "projects"
-      ? desktopLabelTop * mobileScale + MOBILE_SWITCH_LABEL_NUDGE_Y
-      : meta.deviceHeight * mobileScale + NODE_LABEL_GAP + mobileLabelOffsetY
-    : desktopLabelTop;
-
+// Match the tap target to the illustration and its label, independent of the SVG viewBox.
+function getMobileNodeStyle(node: NodeKey, position: NodePosition, scale: number): CSSProperties {
   return {
-    labelTop,
-    labelOffsetX,
-    mobileLabelOffsetX,
+    left: `${((position.x + UNIFIED_DEVICE_WIDTH / 2) / VIEWBOX.width) * 100}%`,
+    top: `${(position.y / VIEWBOX.height) * 100}%`,
+    width: MOBILE_NODE_WIDTH,
+    height: MOBILE_LABEL_TOP[node] + MOBILE_LABEL_HEIGHT,
+    marginLeft: -MOBILE_NODE_WIDTH / 2,
+    transformOrigin: "top center",
+    transform: `scale(${scale})`,
   };
 }
 
@@ -1247,6 +1171,7 @@ function getServiceCursor(
 }
 
 export function TopologyHero() {
+  const reducedMotion = useReducedMotion();
   const [active, setActive] = useState<ActiveNode>(null);
   const {
     panel: openWindow,
@@ -1267,10 +1192,11 @@ export function TopologyHero() {
   const [networkMode, setNetworkMode] = useState<NetworkMode>("stable");
   const [motionTick, setMotionTick] = useState(0);
   const [networkModeStartTick, setNetworkModeStartTick] = useState(0);
-  const [nodePositions, setNodePositions] = useState<Record<NodeKey, NodePosition>>(() => getInitialNodePositions());
+  const [nodePositions, setNodePositions] = useState<Record<NodeKey, NodePosition>>(INITIAL_NODE_POSITIONS);
   const [draggingNode, setDraggingNode] = useState<NodeKey | null>(null);
 
   useEffect(() => {
+    if (nodePositions === INITIAL_NODE_POSITIONS) return;
     try {
       window.sessionStorage.setItem(NODE_POSITIONS_STORAGE_KEY, JSON.stringify(nodePositions));
     } catch {}
@@ -1356,13 +1282,18 @@ export function TopologyHero() {
       }
     };
 
+    // Read session state only after React has hydrated the static topology.
+    const stored = getInitialNodePositions();
+    nodePositionsRef.current = stored;
     syncResponsiveHalo();
+    const restore = window.requestAnimationFrame(() => setNodePositions(stored));
 
     const ro = new ResizeObserver(syncResponsiveHalo);
     ro.observe(scene);
     window.addEventListener("resize", syncResponsiveHalo);
 
     return () => {
+      window.cancelAnimationFrame(restore);
       ro.disconnect();
       window.removeEventListener("resize", syncResponsiveHalo);
     };
@@ -1375,7 +1306,7 @@ export function TopologyHero() {
     contact: false,
   });
 
-  const selectedProject = useMemo(() => projects.find((project) => project.slug === selectedProjectSlug) ?? null, [selectedProjectSlug]);
+  const windowType = openWindow ?? "home";
 
   const aboutSidebarItems = useMemo<PanelSidebarItem[]>(
     () => [
@@ -1420,16 +1351,24 @@ export function TopologyHero() {
     [contactSection],
   );
 
-  const isMobileTopology = sceneMetrics.width < MOBILE_TOPOLOGY_BREAKPOINT;
-  const desktopTopologyScale = isMobileTopology ? 1 : getDesktopTopologyScale(sceneMetrics);
+  const sidebarItems = {
+    about: aboutSidebarItems,
+    projects: projectsSidebarItems,
+    contact: contactSidebarItems,
+    home: [],
+  }[windowType];
+
+  const isMobileTopology = sceneMetrics.width < MOBILE_TOPOLOGY_BREAKPOINT || sceneMetrics.height < 500;
+  const mobileLayout = useMemo(() => isMobileTopology ? getMobileLayout(sceneMetrics) : null, [isMobileTopology, sceneMetrics]);
+  const topologyScale = mobileLayout?.scale ?? getDesktopTopologyScale(sceneMetrics);
   const topologyNodePositions = useMemo(
     () => {
-      if (isMobileTopology) return getMobileHomeNodePositions(sceneMetrics);
+      if (mobileLayout) return mobileLayout.positions;
       return sceneMetrics.width < COMPACT_TOPOLOGY_BREAKPOINT
         ? getCompactHomeNodePositions(nodePositions, sceneMetrics)
         : nodePositions;
     },
-    [isMobileTopology, nodePositions, sceneMetrics],
+    [mobileLayout, nodePositions, sceneMetrics],
   );
 
   useEffect(() => {
@@ -1467,53 +1406,52 @@ export function TopologyHero() {
   const aboutCableAttach = getAnimatedDevicePoint(
     "about",
     isMobileTopology
-      ? getRouterCableAttachPoint(topologyNodePositions, true, sceneMetrics.width)
+      ? getDevicePoint("about", topologyNodePositions, UNIFIED_DEVICE_WIDTH / 2, 126, sceneMetrics, topologyScale * MOBILE_DEVICE_VISUAL_SCALE.about)
       : getDesktopRouterCableAttachPoint(
           topologyNodePositions,
           sceneMetrics,
-          desktopTopologyScale,
+          topologyScale,
         ),
     topologyNodePositions,
     active,
     draggingNode,
-    desktopTopologyScale,
-    isMobileTopology ? undefined : sceneMetrics,
+    topologyScale,
+    sceneMetrics,
+    isMobileTopology,
   );
   const homeAttach = getAnimatedDevicePoint(
     "home",
-    isMobileTopology
-      ? getAttachPoint("home", topologyNodePositions)
-      : getDesktopDevicePoint(
-          "home",
-          topologyNodePositions,
-          UNIFIED_DEVICE_WIDTH / 2,
-          UNIFIED_DEVICE_HEIGHT / 2,
-          sceneMetrics,
-          desktopTopologyScale,
-        ),
+    getDevicePoint(
+      "home",
+      topologyNodePositions,
+      UNIFIED_DEVICE_WIDTH / 2,
+      UNIFIED_DEVICE_HEIGHT / 2,
+      sceneMetrics,
+      isMobileTopology ? topologyScale * MOBILE_DEVICE_VISUAL_SCALE.home : topologyScale,
+    ),
     topologyNodePositions,
     active,
     draggingNode,
-    desktopTopologyScale,
-    isMobileTopology ? undefined : sceneMetrics,
+    topologyScale,
+    sceneMetrics,
+    isMobileTopology,
   );
   const contactAttach = getAnimatedDevicePoint(
     "contact",
-    isMobileTopology
-      ? getAttachPoint("contact", topologyNodePositions)
-      : getDesktopDevicePoint(
-          "contact",
-          topologyNodePositions,
-          UNIFIED_DEVICE_WIDTH / 2,
-          UNIFIED_DEVICE_HEIGHT / 2,
-          sceneMetrics,
-          desktopTopologyScale,
-        ),
+    getDevicePoint(
+      "contact",
+      topologyNodePositions,
+      UNIFIED_DEVICE_WIDTH / 2,
+      UNIFIED_DEVICE_HEIGHT / 2,
+      sceneMetrics,
+      isMobileTopology ? topologyScale * MOBILE_DEVICE_VISUAL_SCALE.contact : topologyScale,
+    ),
     topologyNodePositions,
     active,
     draggingNode,
-    desktopTopologyScale,
-    isMobileTopology ? undefined : sceneMetrics,
+    topologyScale,
+    sceneMetrics,
+    isMobileTopology,
   );
   const switchLeftCableEnd = getAnimatedDevicePoint(
     "projects",
@@ -1523,13 +1461,14 @@ export function TopologyHero() {
       sceneMetrics.width,
       isMobileTopology,
       sceneMetrics.height,
-      desktopTopologyScale,
+      topologyScale,
     ),
     topologyNodePositions,
     active,
     draggingNode,
-    desktopTopologyScale,
-    isMobileTopology ? undefined : sceneMetrics,
+    topologyScale,
+    sceneMetrics,
+    isMobileTopology,
   );
   const switchRightCableEnd = getAnimatedDevicePoint(
     "projects",
@@ -1539,17 +1478,17 @@ export function TopologyHero() {
       sceneMetrics.width,
       isMobileTopology,
       sceneMetrics.height,
-      desktopTopologyScale,
+      topologyScale,
     ),
     topologyNodePositions,
     active,
     draggingNode,
-    desktopTopologyScale,
-    isMobileTopology ? undefined : sceneMetrics,
+    topologyScale,
+    sceneMetrics,
+    isMobileTopology,
   );
-  const cableAttachDrop = isMobileTopology
-    ? CABLE_ATTACH_DROP
-    : cssPixelsToViewboxY(CABLE_ATTACH_DROP * desktopTopologyScale, sceneMetrics.height);
+  const switchScale = isMobileTopology ? MOBILE_DEVICE_VISUAL_SCALE.projects * topologyScale : topologyScale;
+  const cableAttachDrop = cssPixelsToViewboxY(CABLE_ATTACH_DROP * switchScale, sceneMetrics.height);
   const chromeMobileSwitchCableNudgeY = isMobileTopology && useChromeMobileCableAlignment
     ? (CHROME_MOBILE_SWITCH_CABLE_NUDGE_Y_PX * VIEWBOX.height) / Math.max(sceneMetrics.height, 1)
     : 0;
@@ -1578,25 +1517,19 @@ export function TopologyHero() {
       setCurrentTime(Date.now());
     }, 1000);
 
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let lastMotionFrame = 0;
     let motionFrame = 0;
 
     const animateMotion = (time: number) => {
       const isMobile = mobileTopologyRef.current;
-      const needsMotionFrame = !isMobile
-        || networkModeRef.current !== "stable"
+      const needsMotionFrame = networkModeRef.current !== "stable"
         || typingActiveRef.current
         || routerGlitchActiveRef.current
         || phoneRingingRef.current
-        || activeRef.current !== null;
+        || (!reduce.matches && activeRef.current === "about");
 
-      if (isMobile && openWindowRef.current) {
-        lastMotionFrame = time;
-        motionFrame = window.requestAnimationFrame(animateMotion);
-        return;
-      }
-
-      if (!needsMotionFrame) {
+      if (openWindowRef.current || !needsMotionFrame) {
         lastMotionFrame = time;
         motionFrame = window.requestAnimationFrame(animateMotion);
         return;
@@ -1617,7 +1550,7 @@ export function TopologyHero() {
     motionFrame = window.requestAnimationFrame(animateMotion);
 
     const typingTimer = window.setInterval(() => {
-      if (!typingActiveRef.current || (mobileTopologyRef.current && openWindowRef.current)) return;
+      if (!typingActiveRef.current || openWindowRef.current) return;
       setTypingStep((value) => value + 1);
     }, 135);
 
@@ -1656,7 +1589,7 @@ export function TopologyHero() {
       const dt = Math.min((now - lastTime) / 1000, 0.032);
       lastTime = now;
 
-      if (mobileTopologyRef.current && openWindowRef.current && !dragRef.current) {
+      if (openWindowRef.current && !dragRef.current) {
         scheduleNextFrame(180);
         return;
       }
@@ -1781,9 +1714,8 @@ export function TopologyHero() {
   }, [networkMode]);
 
 
-  /* eslint-disable react-hooks/preserve-manual-memoization */
   const triggerNodeAnimation = useCallback((node: NodeKey) => {
-    if (animationLocks.current[node]) return;
+    if (reducedMotion || animationLocks.current[node]) return;
 
     const timeoutIds = timeouts.current;
     const unlock = () => {
@@ -1835,8 +1767,7 @@ export function TopologyHero() {
     const grab = window.setTimeout(() => setMode("grabbing"), 1600);
     const repair = window.setTimeout(() => setMode("repairing"), 3600);
     timeoutIds.push(grab, repair);
-  }, [setMode]);
-  /* eslint-enable react-hooks/preserve-manual-memoization */
+  }, [reducedMotion, setMode]);
 
   const triggerNodeAnimationRef = useRef(triggerNodeAnimation);
 
@@ -1845,7 +1776,7 @@ export function TopologyHero() {
   }, [triggerNodeAnimation]);
 
   useEffect(() => {
-    if (!isMobileTopology || openWindow || draggingNode) return;
+    if (reducedMotion || !isMobileTopology || openWindow || draggingNode) return;
 
     let sequenceIndex = 0;
     const timeoutIds: number[] = [];
@@ -1882,7 +1813,7 @@ export function TopologyHero() {
       timeoutIds.forEach((id) => window.clearTimeout(id));
       setActive((current) => (current && MOBILE_AUTO_ANIMATION_SEQUENCE.includes(current) ? null : current));
     };
-  }, [draggingNode, isMobileTopology, openWindow]);
+  }, [draggingNode, isMobileTopology, openWindow, reducedMotion]);
 
   const playPhoneTapSound = useCallback(() => {
     const audio = phoneTapAudioRef.current;
@@ -1897,6 +1828,22 @@ export function TopologyHero() {
       }
     } catch {}
   }, []);
+
+  const keyboardOpener = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (openWindow || !keyboardOpener.current) return;
+    keyboardOpener.current.focus({ preventScroll: true });
+    keyboardOpener.current = null;
+  }, [openWindow]);
+
+  const activateNode = useCallback((node: NodeKey) => {
+    // Capture focus before hiding the mobile workspace, which blurs its buttons.
+    const trigger = document.activeElement;
+    keyboardOpener.current = trigger instanceof HTMLElement && trigger.dataset.device === node ? trigger : null;
+    setActive(null);
+    if (node === "contact") playPhoneTapSound();
+    openWindowState(node);
+  }, [openWindowState, playPhoneTapSound]);
 
   useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
@@ -1958,12 +1905,7 @@ export function TopologyHero() {
       dragRef.current = null;
       setDraggingNode(null);
 
-      if (!dragged) {
-        if (state.node === "contact") {
-          playPhoneTapSound();
-        }
-        openWindowState(node);
-      }
+      if (!dragged && event.type === "pointerup") activateNode(node);
     };
 
     window.addEventListener("pointermove", handlePointerMove);
@@ -1975,7 +1917,7 @@ export function TopologyHero() {
       window.removeEventListener("pointerup", finishPointer);
       window.removeEventListener("pointercancel", finishPointer);
     };
-  }, [openWindowState, playPhoneTapSound]);
+  }, [activateNode]);
 
   const elapsedSeconds = baseStart && currentTime
     ? Math.max(0, Math.floor((currentTime - baseStart) / 1000) + manualOffset)
@@ -2045,7 +1987,7 @@ export function TopologyHero() {
       ? "orange"
       : "none";
   const topIndicatorStops = isMobileTopology ? [0.42, 0.65] : [0.32, 0.7];
-  const diagIndicatorStops = isMobileTopology ? [0.36, 0.78] : [0.4, 0.78];
+  const diagIndicatorStops = isMobileTopology ? [0.36, 0.67] : [0.4, 0.78];
   const topIndicators = topIndicatorStops.map((value) => pointOnCablePath(
     aboutCableAttach,
     switchLeftCablePathEnd,
@@ -2060,7 +2002,7 @@ export function TopologyHero() {
     RIGHT_CABLE_ROUTE_OFFSET_X,
     cableAttachDrop,
   ));
-  const activePreview = active && !draggingNode ? getPreviewByNode(active) : null;
+  const activePreview = active && !draggingNode && !openWindow && !isMobileTopology ? getPreviewByNode(active) : null;
   const previewStyle = active && !draggingNode && !isMobileTopology ? getPreviewStyle(active, topologyNodePositions) : undefined;
   const nodeStyle = useMemo(() => {
     if (!active || draggingNode) {
@@ -2076,6 +2018,7 @@ export function TopologyHero() {
   }, [active, draggingNode]);
 
   const handlePointerDown = (node: NodeKey, event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!event.isPrimary || event.button !== 0) return;
     const scene = sceneRef.current;
     const current = nodePositionsRef.current[node];
 
@@ -2127,10 +2070,10 @@ export function TopologyHero() {
 
   return (
     <>
-      <audio ref={phoneTapAudioRef} src="/phone-click.m4a?v=20260409-9" preload="auto" />
       <section
         className="pt-ui relative h-[100dvh] w-screen max-w-[100vw] overflow-hidden bg-[#fbfbfb]"
-        style={{ visibility: isMobileTopology && openWindow ? "hidden" : "visible" }}
+        inert={Boolean(openWindow)}
+        style={{ opacity: isMobileTopology && openWindow ? 0 : 1 }}
         onMouseMove={(event) => setMousePosition({ x: Math.round(event.clientX), y: Math.round(event.clientY) })}
       >
         <TopTitleBar />
@@ -2148,7 +2091,14 @@ export function TopologyHero() {
                 {isMobileTopology ? (
                   <div className="pointer-events-none absolute inset-0 z-[6]" aria-hidden="true">
                     <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-[#d7dbe0]/82" />
-                    <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-[#d7dbe0]/82" />
+                    {mobileLayout?.singleRow ? (
+                      <>
+                        <span className="absolute left-1/4 top-0 h-full w-px bg-[#d7dbe0]/82" />
+                        <span className="absolute left-3/4 top-0 h-full w-px bg-[#d7dbe0]/82" />
+                      </>
+                    ) : (
+                      <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-[#d7dbe0]/82" />
+                    )}
                   </div>
                 ) : null}
                 <motion.svg
@@ -2172,10 +2122,11 @@ export function TopologyHero() {
                   layer={40}
                   dragging={draggingNode === "about"}
                   mobile={isMobileTopology}
-                  layoutScale={desktopTopologyScale}
+                  layoutScale={topologyScale}
                   onHover={() => { setActive("about"); triggerNodeAnimation("about"); }}
                   onLeave={() => setActive((current) => (current === "about" ? null : current))}
                   onPointerDown={handlePointerDown}
+                  onActivate={activateNode}
                   label={NODE_META.about.label}
                   deviceName={NODE_META.about.deviceName}
                 >
@@ -2198,10 +2149,11 @@ export function TopologyHero() {
                   layer={isMobileTopology ? 16 : 40}
                   dragging={draggingNode === "projects"}
                   mobile={isMobileTopology}
-                  layoutScale={desktopTopologyScale}
+                  layoutScale={topologyScale}
                   onHover={() => { setActive("projects"); triggerNodeAnimation("projects"); }}
                   onLeave={() => setActive((current) => (current === "projects" ? null : current))}
                   onPointerDown={handlePointerDown}
+                  onActivate={activateNode}
                   label={NODE_META.projects.label}
                   deviceName={NODE_META.projects.deviceName}
                   visuallyHideLabel={isMobileTopology}
@@ -2223,6 +2175,7 @@ export function TopologyHero() {
                     position={topologyNodePositions.projects}
                     opacity={nodeStyle.projects}
                     layer={48}
+                    layoutScale={topologyScale}
                     label={NODE_META.projects.label}
                     deviceName={NODE_META.projects.deviceName}
                   />
@@ -2237,10 +2190,11 @@ export function TopologyHero() {
                   layer={40}
                   dragging={draggingNode === "home"}
                   mobile={isMobileTopology}
-                  layoutScale={desktopTopologyScale}
+                  layoutScale={topologyScale}
                   onHover={() => { setActive("home"); triggerNodeAnimation("home"); }}
                   onLeave={() => setActive((current) => (current === "home" ? null : current))}
                   onPointerDown={handlePointerDown}
+                  onActivate={activateNode}
                   label={NODE_META.home.label}
                   deviceName={NODE_META.home.deviceName}
                 >
@@ -2256,10 +2210,11 @@ export function TopologyHero() {
                   layer={40}
                   dragging={draggingNode === "contact"}
                   mobile={isMobileTopology}
-                  layoutScale={desktopTopologyScale}
+                  layoutScale={topologyScale}
                   onHover={() => { setActive("contact"); triggerNodeAnimation("contact"); }}
                   onLeave={() => setActive((current) => (current === "contact" ? null : current))}
                   onPointerDown={handlePointerDown}
+                  onActivate={activateNode}
                   label={NODE_META.contact.label}
                   deviceName={NODE_META.contact.deviceName}
                 >
@@ -2351,7 +2306,7 @@ export function TopologyHero() {
                   <DetachedEthernetStub
                     bottom={switchLeftCableEnd}
                     zIndex={switchStubZIndex}
-                    scale={isMobileTopology ? MOBILE_DEVICE_VISUAL_SCALE.projects : desktopTopologyScale}
+                    scale={switchScale}
                     nudgeY={-1}
                     hoverActive={!isMobileTopology && switchHoverMotionActive}
                   />
@@ -2360,7 +2315,7 @@ export function TopologyHero() {
                   <DetachedEthernetStub
                     bottom={looseEnd}
                     zIndex={switchStubZIndex}
-                    scale={isMobileTopology ? MOBILE_DEVICE_VISUAL_SCALE.projects : desktopTopologyScale}
+                    scale={switchScale}
                     rotationDeg={detachedStubRotationDeg}
                     nudgeY={-1}
                     hoverActive={false}
@@ -2369,7 +2324,7 @@ export function TopologyHero() {
                 <DetachedEthernetStub
                   bottom={switchRightCableEnd}
                   zIndex={switchStubZIndex}
-                  scale={isMobileTopology ? MOBILE_DEVICE_VISUAL_SCALE.projects : desktopTopologyScale}
+                  scale={switchScale}
                   nudgeX={1}
                   nudgeY={-1}
                   hoverActive={!isMobileTopology && switchHoverMotionActive}
@@ -2380,6 +2335,8 @@ export function TopologyHero() {
                   {active && activePreview && previewStyle ? (
                     <>
                       <motion.div
+                        inert
+                        aria-hidden="true"
                         key={`preview-${active}`}
                         initial={{ opacity: 0, scale: 0.86, y: 12, filter: "blur(6px)" }}
                         animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
@@ -2413,58 +2370,29 @@ export function TopologyHero() {
       <audio ref={phoneTapAudioRef} src={phoneTapSoundSrc} preload="auto" playsInline />
 
       <PacketWindow
-        open={openWindow === "home"}
+        open={openWindow !== null}
         onClose={closeWindowState}
         onSelectPanel={openWindowState}
-        type="home"
-        title="LinkedIn · PC1"
-        browserUrl="https://www.linkedin.com/in/roope-aaltonen/"
-        browserLink="https://www.linkedin.com/in/roope-aaltonen/"
+        type={windowType}
+        title={`${NODE_META[windowType].label} · ${NODE_META[windowType].deviceName}`}
+        browserUrl={profile.linkedin}
+        browserLink={profile.linkedin}
+        sidebarTitle={SIDEBAR_TITLE[windowType]}
+        sidebarItems={sidebarItems}
       >
-        <LinkedInPopupScreenshotView />
-      </PacketWindow>
-
-      <PacketWindow
-        open={openWindow === "about"}
-        onClose={closeWindowState}
-        onSelectPanel={openWindowState}
-        type="about"
-        title="About Me · Wireless Router1"
-        sidebarTitle={SIDEBAR_TITLE.about}
-        sidebarItems={aboutSidebarItems}
-        shellTitle="Global Settings"
-      >
-        <AboutPanelContent section={aboutSection === "awards" ? "awards" : aboutSection === "stack" ? "stack" : "profile"} />
-      </PacketWindow>
-
-      <PacketWindow
-        open={openWindow === "projects"}
-        onClose={closeWindowState}
-        onSelectPanel={openWindowState}
-        type="projects"
-        title="Projects · Switch0"
-        sidebarTitle={SIDEBAR_TITLE.projects}
-        sidebarItems={projectsSidebarItems}
-        shellTitle={selectedProject ? "Project Case Study" : "Project Overview"}
-      >
-        <ProjectsPanelContent
-          selectedProjectSlug={selectedProjectSlug}
-          onSelectProject={selectProject}
-          onShowOverview={showProjectOverview}
-        />
-      </PacketWindow>
-
-      <PacketWindow
-        open={openWindow === "contact"}
-        onClose={closeWindowState}
-        onSelectPanel={openWindowState}
-        type="contact"
-        title="Contact Me · Smartphone0"
-        sidebarTitle={SIDEBAR_TITLE.contact}
-        sidebarItems={contactSidebarItems}
-        shellTitle="Interface Configuration"
-      >
-        <ContactPanelContent section={contactSection} />
+        {openWindow === "home" ? <LinkedInPreview /> : null}
+        {openWindow === "about" ? (
+          <AboutPanelContent section={aboutSection === "summary" ? "profile" : aboutSection} />
+        ) : null}
+        {openWindow === "projects" ? (
+          <ProjectsPanelContent
+            key={selectedProjectSlug ?? "overview"}
+            selectedProjectSlug={selectedProjectSlug}
+            onSelectProject={selectProject}
+            onShowOverview={showProjectOverview}
+          />
+        ) : null}
+        {openWindow === "contact" ? <ContactPanelContent section={contactSection} /> : null}
       </PacketWindow>
     </>
   );
@@ -2472,10 +2400,10 @@ export function TopologyHero() {
 
 function TopTitleBar() {
   return (
-    <div className="absolute inset-x-0 top-0 z-40 flex h-[30px] items-center justify-center border-b border-[#cfcfcf] bg-[linear-gradient(180deg,#f5f5f5_0%,#e9e9e9_100%)] px-3 text-[12px] font-medium text-[#565656] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] sm:px-4 sm:text-[13px]">
-      <span className="hidden sm:inline">Roope Aaltonen - Interactive network-topology inspired portfolio homepage</span>
+    <h1 className="absolute inset-x-0 top-0 z-40 flex h-[30px] items-center justify-center border-b border-[#cfcfcf] bg-[linear-gradient(180deg,#f5f5f5_0%,#e9e9e9_100%)] px-3 text-[12px] font-medium text-[#565656] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] sm:px-4 sm:text-[13px]">
+      <span className="hidden sm:inline">Roope Aaltonen · ICT Engineering Portfolio · Networks, IoT and Software</span>
       <span className="sm:hidden">Roope Aaltonen · Network Portfolio</span>
-    </div>
+    </h1>
   );
 }
 
@@ -2484,14 +2412,14 @@ function TopBlueBar({ currentTime, mousePosition }: { currentTime: number | null
     <div className="absolute inset-x-0 top-[30px] z-40 flex h-[28px] items-center justify-between bg-[#062f5d] px-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:px-3">
       <div className="flex min-w-0 items-center gap-1 text-[11px] sm:gap-1.5 sm:text-[12px]">
         <span className="inline-flex h-[22px] items-center rounded-[14px] border border-[#8899b1] bg-[rgba(255,255,255,0.04)] px-2 font-medium text-white/62 sm:h-[24px] sm:px-3">Logical</span>
-        <span className="hidden h-[24px] items-center rounded-[14px] border border-[#8899b1] bg-[rgba(255,255,255,0.03)] px-3 font-medium text-white/52 min-[390px]:inline-flex">Physical</span>
+        <span className="hidden h-[24px] items-center rounded-[14px] border border-[#8899b1] bg-[rgba(255,255,255,0.03)] px-3 font-medium text-white/65 min-[390px]:inline-flex">Physical</span>
         <span className="hidden pl-1 text-[11px] text-white/62 sm:inline">x: {mousePosition.x}, y: {mousePosition.y}</span>
       </div>
 
       <div className="flex shrink-0 items-center gap-1 text-[11px] sm:gap-1.5 sm:text-[12px]">
         <span className="mr-1 hidden text-[11px] text-white/58 sm:inline">Root</span>
         {["?", "✷", "✣", "△", "◎"].map((icon, index) => (
-          <span key={`${icon}-${index}`} className="hidden h-[26px] w-[26px] items-center justify-center rounded-full border border-[#8899b1] bg-[rgba(255,255,255,0.03)] text-[12px] text-white/48 sm:inline-flex">
+          <span key={`${icon}-${index}`} className="hidden h-[26px] w-[26px] items-center justify-center rounded-full border border-[#8899b1] bg-[rgba(255,255,255,0.03)] text-[12px] text-white/65 sm:inline-flex">
             {icon}
           </span>
         ))}
@@ -2541,7 +2469,7 @@ function BottomBlueBar({ elapsedSeconds, onReset, onForward }: { elapsedSeconds:
 
       <div className="hidden items-center gap-1.5 text-[13px] font-medium sm:flex">
         <span className="inline-flex h-[30px] items-center rounded-[4px] border border-[#8394ab] bg-[rgba(255,255,255,0.03)] px-4 text-white/56">Realtime</span>
-        <span className="inline-flex h-[30px] items-center rounded-[4px] border border-[#8394ab] bg-[rgba(255,255,255,0.03)] px-4 text-white/52">Simulation</span>
+        <span className="inline-flex h-[30px] items-center rounded-[4px] border border-[#8394ab] bg-[rgba(255,255,255,0.03)] px-4 text-white/65">Simulation</span>
       </div>
     </div>
   );
@@ -2560,6 +2488,7 @@ function NodeButton({
   onHover,
   onLeave,
   onPointerDown,
+  onActivate,
   label,
   deviceName,
   visuallyHideLabel = false,
@@ -2576,6 +2505,7 @@ function NodeButton({
   layoutScale?: number;
   onHover: () => void;
   onLeave: () => void;
+  onActivate: (node: NodeKey) => void;
   onPointerDown: (node: NodeKey, event: ReactPointerEvent<HTMLButtonElement>) => void;
   label: string;
   deviceName: string;
@@ -2592,12 +2522,13 @@ function NodeButton({
 
   return (
     <div
-      className="absolute overflow-visible"
+      className="pointer-events-none absolute overflow-visible"
       style={{ zIndex: stackZIndex,
         left: `${(position.x / VIEWBOX.width) * 100}%`,
         top: `${(position.y / VIEWBOX.height) * 100}%`,
         width: `${(meta.width / VIEWBOX.width) * 100}%`,
         height: `${(meta.height / VIEWBOX.height) * 100}%`,
+        ...(mobile ? getMobileNodeStyle(node, position, layoutScale) : {}),
         opacity,
       }}
       onMouseEnter={onHover}
@@ -2609,15 +2540,21 @@ function NodeButton({
         type="button"
         draggable={false}
         onDragStart={(event) => event.preventDefault()}
+        aria-haspopup="dialog"
+        data-device={node}
         onPointerDown={(event) => onPointerDown(node, event)}
+        onClick={(event) => {
+          // Pointer activation is handled on release so a drag never opens a panel.
+          if (event.detail === 0) onActivate(node);
+        }}
         onContextMenu={(event) => event.preventDefault()}
-        className="group relative isolate h-full w-full overflow-visible select-none text-left focus:outline-none"
+        className="group pointer-events-auto relative isolate h-full w-full overflow-visible select-none text-left focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#185da4]"
         style={{
           touchAction: mobile ? "manipulation" : "none",
           cursor: mobile ? "pointer" : dragging ? "grabbing" : "grab",
           userSelect: "none",
           zIndex: dragging ? 26 : active ? 18 : 12,
-          transform: layoutScale < 0.999 ? `scale(${layoutScale})` : undefined,
+          transform: !mobile && layoutScale < 0.999 ? `scale(${layoutScale})` : undefined,
           transformOrigin: "top center",
         }}
       >
@@ -2627,8 +2564,9 @@ function NodeButton({
             y: active && !dragging ? -4 : 0,
           }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          aria-hidden="true"
           className="pointer-events-none relative z-10 flex justify-center"
-          style={{ height: meta.deviceHeight, filter: nodeDropShadow }}
+          style={{ height: meta.deviceHeight, filter: nodeDropShadow, ...(mobile ? { position: "absolute", inset: 0 } : {}) }}
         >
 
         {DEBUG_NODE_HALOS
@@ -2672,23 +2610,23 @@ function NodeLabel({
   deviceName: string;
   visuallyHidden?: boolean;
 }) {
-  const { labelTop, labelOffsetX, mobileLabelOffsetX } = getNodeLabelLayout(node, mobile);
+  const { deviceHeight, labelOffsetY = 0, labelOffsetX = 0 } = NODE_META[node];
+  const labelTop = mobile ? MOBILE_LABEL_TOP[node] : deviceHeight + NODE_LABEL_GAP + labelOffsetY;
+  const crossesCable = node === "projects" || (mobile && node === "about");
 
   return (
     <div
-      className="absolute inset-x-0 z-[30] flex flex-col items-center justify-center text-center leading-tight"
+      className={`absolute inset-x-0 z-[30] flex flex-col items-center justify-center text-center leading-tight ${
+        crossesCable ? "mx-auto w-max rounded bg-[#fbfbfb] px-1 shadow-[0_0_4px_2px_#fbfbfb]" : ""
+      }`}
       style={{
         top: labelTop,
-        left: mobile ? "50%" : 0,
-        right: mobile ? "auto" : 0,
-        width: mobile ? MOBILE_LABEL_WIDTH[node] : undefined,
-        marginLeft: mobile ? mobileLabelOffsetX : undefined,
-        transform: mobile ? "translateX(-50%)" : labelOffsetX ? `translateX(${labelOffsetX}px)` : undefined,
+        transform: labelOffsetX ? `translateX(${labelOffsetX}px)` : undefined,
         textShadow: NODE_LABEL_TEXT_SHADOW,
         opacity: visuallyHidden ? 0 : undefined,
       }}
     >
-      <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#66758b] drop-shadow-none sm:text-[12px] sm:tracking-[0.18em]">{deviceName}</p>
+      <p className={`text-[10px] font-semibold uppercase tracking-[0.15em] text-[#52647e] drop-shadow-none ${mobile ? "" : "sm:text-[12px] sm:tracking-[0.18em]"}`}>{deviceName}</p>
       <p className="mt-1 text-[16px] font-bold tracking-[-0.02em] text-[#050505] drop-shadow-none sm:text-[18px]">{label}</p>
     </div>
   );
@@ -2699,6 +2637,7 @@ function NodeLabelOverlay({
   position,
   opacity,
   layer,
+  layoutScale,
   label,
   deviceName,
 }: {
@@ -2706,10 +2645,10 @@ function NodeLabelOverlay({
   position: NodePosition;
   opacity: number;
   layer: number;
+  layoutScale: number;
   label: string;
   deviceName: string;
 }) {
-  const meta = NODE_META[node];
 
   return (
     <div
@@ -2717,10 +2656,7 @@ function NodeLabelOverlay({
       aria-hidden="true"
       style={{
         zIndex: layer,
-        left: `${(position.x / VIEWBOX.width) * 100}%`,
-        top: `${(position.y / VIEWBOX.height) * 100}%`,
-        width: `${(meta.width / VIEWBOX.width) * 100}%`,
-        height: `${(meta.height / VIEWBOX.height) * 100}%`,
+        ...getMobileNodeStyle(node, position, layoutScale),
         opacity,
       }}
     >
@@ -2827,7 +2763,7 @@ function getPreviewByNode(node: NodeKey) {
     default:
       return (
         <DeviceHoverPreview title="LinkedIn · PC1">
-          <LinkedInPopupScreenshotView />
+          <ScaledDevicePreview><LinkedInPreview /></ScaledDevicePreview>
         </DeviceHoverPreview>
       );
   }
@@ -2988,6 +2924,11 @@ function InlineEthernetStub({
   );
 }
 
+// Normalize small differences in geometry calculations between the server and WebKit.
+function svgPoint({ x, y }: NodePosition) {
+  return `${x.toFixed(3)},${y.toFixed(3)}`;
+}
+
 const CableSegment = memo(function CableSegment({
   from,
   to,
@@ -3022,7 +2963,7 @@ const CableSegment = memo(function CableSegment({
     }
   } else if (geometry.corner) {
     const { point, curveStart, curveEnd } = geometry.corner;
-    path = `M ${geometry.from.x} ${geometry.from.y} L ${curveStart.x} ${curveStart.y} Q ${point.x} ${point.y} ${curveEnd.x} ${curveEnd.y} L ${geometry.end.x} ${geometry.end.y}`;
+    path = `M ${svgPoint(geometry.from)} L ${svgPoint(curveStart)} Q ${svgPoint(point)} ${svgPoint(curveEnd)} L ${svgPoint(geometry.end)}`;
   }
 
   return (
@@ -3073,7 +3014,12 @@ const StatusTriangle = memo(function StatusTriangle({ x, y, sceneMetrics }: { x:
   const topHeight = (10 / Math.max(sceneMetrics.height, 1)) * VIEWBOX.height;
   const bottomHeight = (8 / Math.max(sceneMetrics.height, 1)) * VIEWBOX.height;
 
-  return <polygon points={`${x},${y - topHeight} ${x - halfWidth},${y + bottomHeight} ${x + halfWidth},${y + bottomHeight}`} fill="#43c729" opacity={1} />;
+  const points = [
+    { x, y: y - topHeight },
+    { x: x - halfWidth, y: y + bottomHeight },
+    { x: x + halfWidth, y: y + bottomHeight },
+  ].map(svgPoint).join(" ");
+  return <polygon points={points} fill="#43c729" opacity={1} />;
 });
 
 const StatusOrb = memo(function StatusOrb({ x, y, tick, sceneMetrics }: { x: number; y: number; tick: number; sceneMetrics: SceneMetrics }) {
@@ -3186,7 +3132,7 @@ const RouterIllustration = memo(function RouterIllustration({
   };
 
   return (
-    <div className={`relative ${compact ? "origin-top-left scale-[0.72]" : "scale-100"}`}>
+    <div className={`relative ${compact ? "origin-top scale-[0.72]" : "scale-100"}`}>
       <div className="relative" style={{ width: UNIFIED_DEVICE_WIDTH, height: UNIFIED_DEVICE_HEIGHT }}>
         <div className="absolute left-1/2 top-[27px] h-[136px] w-[200px] -translate-x-1/2 origin-top scale-[1.28]">
           <div className="pointer-events-none absolute left-[24px] top-[97px] h-[24px] w-[154px] rounded-full bg-[#0b1a30]/18 blur-[10px]" />
@@ -3443,7 +3389,7 @@ const SwitchIllustration = memo(function SwitchIllustration({
 
   return (
     <motion.div
-      className={`${compact ? "origin-top-left scale-[0.78]" : "scale-100"}`}
+      className={`${compact ? "origin-top scale-[0.78]" : "scale-100"}`}
       animate={active ? { y: [0, -1, 0] } : { y: 0 }}
       transition={active ? { duration: 0.55, repeat: 1, ease: "easeInOut" } : { duration: 0.2 }}
     >
@@ -3743,7 +3689,7 @@ const SwitchIllustration = memo(function SwitchIllustration({
 
 const PCIllustration = memo(function PCIllustration({ compact = false, typingStep = 0, typingActive = false }: { compact?: boolean; typingStep?: number; typingActive?: boolean }) {
   return (
-    <div className={`relative -translate-x-[12px] ${compact ? "origin-top-left scale-[0.8]" : "origin-top scale-100"}`}>
+    <div className={`relative -translate-x-[12px] ${compact ? "origin-top scale-[0.8]" : "origin-top scale-100"}`}>
       <div className="relative" style={{ width: UNIFIED_DEVICE_WIDTH, height: UNIFIED_DEVICE_HEIGHT }}>
         <div className="pointer-events-none absolute left-1/2 top-[182px] h-[24px] w-[184px] -translate-x-1/2 rounded-full bg-[#0b1a30]/18 blur-[10px]" />
         <div
@@ -3753,7 +3699,7 @@ const PCIllustration = memo(function PCIllustration({ compact = false, typingSte
         <div className="relative z-[2] h-full w-full" style={{ filter: DEVICE_FLOAT_FILTER }}>
           <RetroComputer
             className="h-full w-full"
-            screenImageSrc={`${ASSET_BASE}/linkedin-profile.png?v=20260409-1`}
+            screenImageSrc={`${ASSET_BASE}/monitor-preview.jpg`}
             typingStep={typingStep}
             typingActive={typingActive}
           />
@@ -3810,7 +3756,7 @@ const SmartphoneIllustration = memo(function SmartphoneIllustration({
 
   return (
     <motion.div
-      className={`relative ${compact ? "origin-top-left scale-[0.8]" : "scale-100"}`}
+      className={`relative ${compact ? "origin-top scale-[0.8]" : "scale-100"}`}
       animate={ringing ? { x: [0, -3, 3, -3, 3, 0], rotate: [2.3, 0.5, 4.2, 0.5, 4.2, 2.3] } : { x: 0, rotate: 2.3 }}
       transition={ringing ? { duration: 0.44, repeat: Infinity, ease: "linear" } : { duration: 0.24 }}
     >
@@ -3898,52 +3844,6 @@ const SmartphoneIllustration = memo(function SmartphoneIllustration({
     </motion.div>
   );
 });
-
-function LinkedInMonitorView() {
-  return (
-    <div className="relative h-full w-full overflow-hidden bg-white">
-      <a
-  href="https://www.linkedin.com/in/roope-aaltonen/"
-  target="_blank"
-  rel="noreferrer"
-  className="block h-full w-full overflow-hidden cursor-pointer"
->
-  <Image
-    src="/linkedin-profile.png?v=20260409-1"
-    alt="LinkedIn profile preview"
-    fill
-    sizes="(max-width: 640px) 100vw, 780px"
-    className="object-cover object-top"
-  />
-</a>
-    </div>
-  );
-}
-
-
-function LinkedInPopupScreenshotView() {
-  return (
-    <div className="relative h-full w-full overflow-hidden bg-white">
-      <a
-        href="https://www.linkedin.com/in/roope-aaltonen/"
-        target="_blank"
-        rel="noreferrer"
-        className="block h-full w-full overflow-hidden cursor-pointer"
-        aria-label="Open Roope Aaltonen LinkedIn profile"
-      >
-        <Image
-          src="/linkedin-popup.png?v=20260409-6"
-          alt="LinkedIn popup screenshot"
-          fill
-          sizes="(max-width: 640px) 100vw, 1200px"
-          className="object-cover object-[15%_top] sm:object-top"
-          draggable={false}
-        />
-      </a>
-    </div>
-  );
-}
-
 
 function formatClock(value: Date) {
   return value

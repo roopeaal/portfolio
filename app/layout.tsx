@@ -1,22 +1,26 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+const title = "Roope Aaltonen | ICT Engineering, Networks and IoT";
+const description =
+  "Explore Roope Aaltonen’s portfolio, from a recycling app and Raspberry Pi devices to Linux network labs, software testing at Kuori and cloud computing.";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://roopeaaltonen.fi"),
-  title: "Roope Aaltonen - Interactive network-topology inspired portfolio homepage",
-  description:
-    "Interactive network-topology inspired portfolio homepage by Roope Aaltonen, focused on junior infrastructure, networking, Linux, cloud and connected systems roles.",
+  title,
+  description,
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "Roope Aaltonen - Interactive network-topology inspired portfolio homepage",
-    description:
-      "Interactive network-topology inspired portfolio homepage focused on practical networking, Linux, cloud and connected systems work.",
+    title,
+    description,
+    url: "/",
     type: "website",
     images: [
       {
-        url: "/linkedin-browser-page.png",
+        url: "/portfolio-preview.png",
         width: 1200,
         height: 630,
-        alt: "Roope Aaltonen interactive network-topology inspired portfolio homepage",
+        alt: "Roope Aaltonen’s interactive portfolio with a router, switch, PC and smartphone",
       },
     ],
   },

@@ -4,12 +4,12 @@ export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = "https://roopeaaltonen.fi";
-  const lastModified = "2026-04-06";
+  const lastModified = new Date();
 
-  return ["", "/about", "/projects", "/contact"].map((path) => ({
+  return ["/", "/about/", "/projects/", "/contact/"].map((path) => ({
     url: `${base}${path}`,
     lastModified,
     changeFrequency: "monthly",
-    priority: path === "" ? 1 : 0.8,
+    priority: path === "/" ? 1 : 0.8,
   }));
 }

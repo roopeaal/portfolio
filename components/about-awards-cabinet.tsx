@@ -222,8 +222,8 @@ function CertificationDisplay({ award, awardIndex }: { award: CertificationAward
       target="_blank"
       rel="noopener noreferrer"
       className="group relative flex min-h-[316px] min-w-0 items-end justify-center px-1 pb-0 pt-2 text-center transition-[transform,filter] duration-300 ease-out hover:-translate-y-1 hover:brightness-[1.04] focus-visible:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0cc77] focus-visible:ring-offset-4 focus-visible:ring-offset-[#25140c] motion-reduce:transform-none motion-reduce:transition-none sm:min-h-[334px]"
-      aria-label={`Open ${award.title} certificate PDF in a new tab`}
     >
+      <span className="sr-only">Open certificate PDF in a new tab </span>
       {award.kind === "medal" ? (
         <MedalFrame award={award} medalIndex={CERTIFICATION_AWARDS.filter((item) => item.kind === "medal").indexOf(award)} />
       ) : (
@@ -252,7 +252,7 @@ function MedalFrame({ award, medalIndex }: { award: CertificationAward; medalInd
           <div className="absolute inset-[21px] overflow-hidden rounded-full border-[3px] border-white/75 bg-[#f4f1e9] shadow-[inset_0_3px_5px_rgba(0,0,0,0.17),0_2px_4px_rgba(0,0,0,0.2)]">
             <Image
               src={award.badgeSrc}
-              alt={`${award.title} certification badge issued by ${award.issuer}`}
+              alt=""
               fill
               sizes="88px"
               className="object-contain p-2"
@@ -296,7 +296,7 @@ function TrophyAward({ award, awardIndex }: { award: CertificationAward; awardIn
       <div className={`absolute left-1/2 z-10 -translate-x-1/2 overflow-hidden rounded-full border-[3px] border-[#eacb73] bg-[#f3efe4] shadow-[inset_0_3px_5px_rgba(0,0,0,0.17),0_4px_7px_rgba(0,0,0,0.32)] ${badgePosition}`}>
         <Image
           src={award.badgeSrc}
-          alt={`${award.title} certification badge issued by ${award.issuer}`}
+          alt=""
           fill
           sizes="82px"
           className="object-contain p-2.5"

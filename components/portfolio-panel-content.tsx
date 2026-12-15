@@ -22,7 +22,7 @@ export interface PanelSidebarItem {
   onSelect?: () => void;
 }
 
-const INSTAGRAM_URL = "https://www.instagram.com/roope_aaltonen";
+const INSTAGRAM_URL = "https://www.instagram.com/roope_aaltonen/";
 
 function clampNumber(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -46,80 +46,40 @@ function useMediaQuery(query: string) {
   return matches;
 }
 
-export function HomePanelContent() {
+export function LinkedInPreview() {
   return (
-    <div className="h-full overflow-auto bg-[#f5f7fb] p-3 sm:p-4 md:p-5 xl:p-6">
-      <div className="mx-auto max-w-[1080px] overflow-hidden rounded-[24px] border border-[#d6deea] bg-white shadow-[0_16px_40px_rgba(15,23,42,0.08)]">
-        <div className="border-b border-[#e5ebf3] bg-[linear-gradient(180deg,#f7faff_0%,#edf3fb_100%)] px-6 py-4 text-[12px] text-[#667085]">
-          {profile.linkedinLabel}
+    <div className="h-full overflow-y-auto bg-[#f3f2ef] p-3 sm:p-6">
+      <a
+        href={profile.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group mx-auto block max-w-[880px] overflow-hidden rounded-xl border border-[#d6d5d2] bg-white text-[#191919] focus-visible:outline-2 focus-visible:outline-[#0a66c2]"
+      >
+        <div className="relative h-[104px] overflow-hidden bg-[#07356a] sm:h-[165px]">
+          <Image src="/linkedin-banner.png" fill alt="" className="object-cover object-top scale-[1.65] origin-top" sizes="880px" />
         </div>
-
-        <div className="grid gap-5 p-4 md:grid-cols-[170px_minmax(0,1fr)] md:items-start lg:grid-cols-[190px_minmax(0,1fr)] lg:p-6 xl:grid-cols-[220px_minmax(0,1fr)]">
-          <div className="mx-auto w-full max-w-[180px] md:mx-0 xl:max-w-[220px]">
-            <div className="relative aspect-square overflow-hidden rounded-full border border-[#dbe3eb] bg-[#f8fafc] shadow-[0_10px_28px_rgba(15,23,42,0.08)]">
-              <Image
-                src={profile.portraitSrc}
-                alt={profile.name}
-                fill
-                sizes="220px"
-                className="object-cover"
-                priority
-                draggable={false}
-              />
-            </div>
+        <div className="relative px-5 pb-6 sm:px-8 sm:pb-9">
+          <div className="relative -mt-14 mb-3 size-28 overflow-hidden rounded-full border-4 border-white bg-white sm:-mt-20 sm:size-40">
+            <Image src={profile.portraitSrc} alt="" fill sizes="160px" className="scale-[1.17] origin-[50%_10%]" />
           </div>
-
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.24em] text-[#8a94a5]">Identity Browser</p>
-            <h2 className="mt-3 text-[1.9rem] font-semibold tracking-tight text-[#121a2b] md:text-4xl">{profile.name}</h2>
-            <p className="mt-2 text-lg font-medium text-[#334155]">{profile.headline}</p>
-            <p className="text-[15px] text-[#516074]">{profile.subheadline}</p>
-            <p className="mt-4 max-w-3xl text-[15px] leading-7 text-[#4b5565]">{profile.positioning}</p>
-
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Tag>{profile.completedEcts}</Tag>
-              {profile.quickFacts.slice(0, 3).map((item) => (
-                <Tag key={item}>{item}</Tag>
-              ))}
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{profile.name}</h2>
+          <p className="mt-1 text-[17px] leading-6 sm:text-xl">{profile.headline} · IoT and Networks</p>
+          <p className="mt-1 text-sm text-[#525252]">{profile.location}</p>
+          <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#0a66c2] px-5 py-2 font-semibold text-white group-hover:bg-[#004182]">
+            View on LinkedIn <span aria-hidden="true">↗</span>
+          </span>
+          <div className="mt-7 grid gap-5 border-t border-[#e4e4e4] pt-5 sm:grid-cols-2">
+            <div>
+              <h3 className="font-semibold">{profile.internship}</h3>
+              <p className="mt-1 text-sm text-[#525252]">{profile.internshipDates}</p>
             </div>
-
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {[
-                ["Location", profile.location],
-                ["Phone", profile.phone],
-                ["Email", profile.email],
-                ["LinkedIn", profile.linkedinLabel],
-              ].map(([itemLabel, value]) => (
-                <div key={itemLabel} className="rounded-[16px] border border-[#dde3ea] bg-[#fbfcfe] px-4 py-3">
-                  <p className="text-[11px] uppercase tracking-[0.12em] text-[#8b96a8]">{itemLabel}</p>
-                  <p className="mt-2 text-[14px] font-medium text-[#111827]">{value}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 grid gap-4 lg:grid-cols-[1.3fr_0.9fr]">
-              <section className="rounded-[18px] border border-[#dde3ea] bg-[#fbfcfe] p-4">
-                <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-[#516074]">Why this homepage exists</h3>
-                <p className="mt-3 text-[14px] leading-7 text-[#4b5565]">
-                  The portfolio uses a network-topology inspired interface because it matches the kind of work I am targeting: connected systems,
-                  practical configuration, implementation visibility and technical structure. The style is intentionally interactive, but the content stays grounded.
-                </p>
-              </section>
-
-              <section className="rounded-[18px] border border-[#dde3ea] bg-[#fbfcfe] p-4">
-                <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-[#516074]">Quick actions</h3>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <ActionLink href={profile.linkedin} external>
-                    Open LinkedIn
-                  </ActionLink>
-                  <ActionLink href={profile.cvHref}>Open CV</ActionLink>
-                  <ActionLink href={`mailto:${profile.email}`}>Email</ActionLink>
-                </div>
-              </section>
+            <div>
+              <h3 className="font-semibold">{profile.school}</h3>
+              <p className="mt-1 text-sm text-[#525252]">{profile.specialization}</p>
             </div>
           </div>
         </div>
-      </div>
+      </a>
     </div>
   );
 }
@@ -131,13 +91,11 @@ export function AboutPanelContent({
   section?: "profile" | "direction" | "studies" | "reliability" | "stack" | "awards";
   preview?: boolean;
 }) {
-  const heroLineTop = "ROOPE AALTONEN IS AN ICT ENGINEERING STUDENT";
-  const heroLineBottom = "LIVING AND WORKING IN THE HELSINKI METROPOLITAN AREA";
+  const heroLineTop = `${profile.name} · ${profile.headline}`;
+  const heroLineBottom = "IoT and Networks · Helsinki Metropolitan Area";
   const portraitSrc = "/about-vintage-roope.png";
-  const leftCopy =
-    "Greetings, Dear Reader. I'm Roope Aaltonen, an ICT engineering student with a particular fondness for networking, Linux, cloud, IoT and the practical art of solving technical problems. I have long been drawn to the inner logic of systems, how they connect, how they fail, how they recover, and how they may be shaped into something dependable, orderly and fit for real use.";
-  const rightCopy =
-    "My interests lie chiefly in networks, infrastructure and the practical side of computing. Before entering the world of formal study, I worked in warehouse operations, where ERP systems, stock control and daily process accuracy first led me further into technology. Since then, that interest has only deepened, and I now spend a good share of my time building projects that turn curiosity into something concrete, functional and plainly visible.";
+  const leftCopy = profile.aboutIntro;
+  const rightCopy = profile.experience;
 
   if (preview) {
     return (
@@ -190,8 +148,8 @@ export function AboutPanelContent({
         }}
       />
 
-      <div className="relative z-[1] h-full overflow-x-hidden overflow-y-auto lg:overflow-hidden">
-        <div className="flex min-h-full flex-col px-4 py-4 md:px-6 md:py-5 lg:h-full lg:min-h-0">
+      <div className="relative z-[1] h-full overflow-x-hidden overflow-y-auto">
+        <div className="flex min-h-full flex-col px-4 py-4 md:px-6 md:py-5 lg:h-full lg:min-h-[495px]">
           <header className="text-center">
             <p className="mx-auto max-w-[calc(100vw-3rem)] break-words text-[9px] font-semibold uppercase tracking-[0.2em] text-[#c6d1df] sm:max-w-full sm:text-[10px] sm:tracking-[0.28em] md:text-[11px] md:tracking-[0.34em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
               <span className="block">{heroLineTop}</span>
@@ -204,9 +162,9 @@ export function AboutPanelContent({
             </div>
           </header>
 
-          <div className="mt-4 grid flex-1 items-start gap-5 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(260px,400px)_minmax(0,1fr)] lg:items-center">
+          <div className="mt-4 grid flex-1 items-start gap-5 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(240px,34%)_minmax(0,1fr)] lg:items-center">
             <section
-              className="mx-auto w-full max-w-[calc(100vw-3rem)] break-words px-2 text-left text-[13px] leading-7 text-[#d7e0eb] sm:max-w-[680px] lg:max-w-[360px] lg:px-4 lg:text-center lg:leading-8"
+              className="mx-auto w-full max-w-[calc(100vw-3rem)] break-words px-2 text-left text-[13px] leading-7 text-[#d7e0eb] sm:max-w-[680px] lg:max-w-[360px] lg:px-3 lg:text-center lg:text-[clamp(14px,1.08vw,17px)] lg:leading-[1.85]"
               style={{ fontFamily: "Georgia, 'Times New Roman', serif", textShadow: "0 1px 0 rgba(0,0,0,0.28)" }}
             >
               {leftCopy}
@@ -220,7 +178,6 @@ export function AboutPanelContent({
                   fill
                   sizes="400px"
                   className="object-contain object-center [filter:contrast(1.06)_brightness(0.99)]"
-                  priority={false}
                 />
               </div>
               <figcaption
@@ -233,17 +190,19 @@ export function AboutPanelContent({
                 >
                   Roope Aaltonen
                 </span>
-                <span
-                  className="mt-0.5 block text-[16px] leading-[1.02] text-[#aebdd2]"
-                  style={{ fontFamily: "'Apple Chancery', 'Snell Roundhand', 'URW Chancery L', 'Brush Script MT', cursive" }}
+                <a
+                  href={profile.cvHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 border-b border-[#ccad6a] py-1 text-sm font-medium text-[#ffe0a2] hover:text-white focus-visible:outline-2"
                 >
-                  Student of Technology
-                </span>
+                  View CV (PDF) <span aria-hidden="true">↗</span>
+                </a>
               </figcaption>
             </figure>
 
             <section
-              className="mx-auto w-full max-w-[calc(100vw-3rem)] break-words px-2 text-left text-[13px] leading-7 text-[#d7e0eb] sm:max-w-[680px] lg:max-w-[360px] lg:px-4 lg:text-center lg:leading-8"
+              className="mx-auto w-full max-w-[calc(100vw-3rem)] break-words px-2 text-left text-[13px] leading-7 text-[#d7e0eb] sm:max-w-[680px] lg:max-w-[360px] lg:px-3 lg:text-center lg:text-[clamp(14px,1.08vw,17px)] lg:leading-[1.85]"
               style={{ fontFamily: "Georgia, 'Times New Roman', serif", textShadow: "0 1px 0 rgba(0,0,0,0.28)" }}
             >
               {rightCopy}
@@ -265,6 +224,12 @@ const PROJECT_CARD_MEDIA: Record<
     backdrop?: string;
   }
 > = {
+  keepitgreen: {
+    src: "/portfolio/project-keepitgreen.png",
+    alt: "KeepItGreen recycling assistant illustration",
+    mode: "contain",
+    backdrop: "#e5f4e8",
+  },
   "multi-platform-iot-security-lab": {
     src: "/portfolio/project-iot-security-lab.png",
     cardSrc: "/portfolio/thumbs/project-iot-security-lab.webp",
@@ -312,6 +277,10 @@ const PROJECT_CARD_MEDIA: Record<
 export const PROJECTS_OVERVIEW_HREF = "/?panel=projects";
 
 const PROJECT_HERO_ACTIONS: Record<string, { href: string; label: string }> = {
+  keepitgreen: {
+    href: "https://github.com/roopeaal/KierratysAppi",
+    label: "View on GitHub",
+  },
   "multi-platform-iot-security-lab": {
     href: "/portfolio/iot-security-lab-demonstration.mp4",
     label: "Demonstration video",
@@ -363,12 +332,12 @@ function ProjectMarqueeCard({
       href={getProjectHref(project.slug)}
       scroll={false}
       onClick={(event) => {
-        if (!onSelectProject) return;
+        if (!onSelectProject || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         onSelectProject(project.slug);
       }}
       className="group block w-full rounded-[10px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3d7f35] focus-visible:ring-offset-2"
-      aria-label={`Open project: ${project.title}`}
+      aria-label={`Open project: ${project.shortTitle ?? project.title}`}
       tabIndex={tabIndex}
     >
       <article className="overflow-hidden rounded-[12px] border border-[#79c271] bg-[#edf8df] transition duration-200 group-hover:border-[#4f9b47]">
@@ -403,7 +372,7 @@ function ProjectMarqueeCard({
             <div className="pointer-events-none absolute bottom-2 left-2 z-[2] flex max-w-[calc(100%-1rem)] translate-y-0 items-center gap-2 rounded-[11px] border border-[#79c271] bg-[#edf8df]/96 px-3 py-2 opacity-100 shadow-[0_8px_18px_rgba(58,125,46,0.18)] transition duration-200 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-visible:translate-y-0 md:group-focus-visible:opacity-100">
               <span className="h-7 w-1 shrink-0 rounded-full bg-[#58b94f]" />
               <span className="min-w-0 text-[#163f81]">
-                <span className="block text-[8px] font-semibold uppercase tracking-[0.2em] text-[#29528f]/75">Project</span>
+                <span className="block text-[8px] font-semibold uppercase tracking-[0.2em] text-[#29528f]">Project</span>
                 <span className="block truncate text-[12px] font-semibold leading-tight">{project.shortTitle ?? project.title}</span>
               </span>
             </div>
@@ -1104,7 +1073,7 @@ export function ProjectsPanelContent({
                       sizes="(max-width: 1024px) 100vw, 920px"
                       className={selectedProjectMedia.mode === "cover" ? "object-cover object-center" : "object-contain object-center p-4"}
                       draggable={false}
-                      priority
+                      loading="eager"
                       onError={() => {
                         if (selectedProjectMedia?.src) setFailedHeroImageSrc(selectedProjectMedia.src);
                       }}
@@ -1128,7 +1097,7 @@ export function ProjectsPanelContent({
                     sizes="(max-width: 1024px) 100vw, 920px"
                     className={`relative z-[1] ${selectedProjectMedia.mode === "cover" ? "object-cover object-center" : "object-contain object-center p-4"}`}
                     draggable={false}
-                    priority
+                    loading="eager"
                     onError={() => {
                       if (selectedProjectMedia?.src) setFailedHeroImageSrc(selectedProjectMedia.src);
                     }}
@@ -1143,7 +1112,7 @@ export function ProjectsPanelContent({
           </div>
           {heroAction ? (
             <figcaption className="border-t border-[#b7d79b] bg-[#f8fff0] px-3 py-2 text-[12px] font-semibold text-[#173b72] md:hidden">
-              Tap image: {heroAction.label}
+              {heroAction.label} ↗
             </figcaption>
           ) : null}
         </figure>
@@ -1214,7 +1183,7 @@ export function ProjectsPanelContent({
             <ol className={projectListClass}>
               {employerPointItems.map((item, itemIndex) => (
                 <li key={item} className="grid grid-cols-[2rem_1fr] gap-2">
-                  <span className="font-semibold text-[#5faa51]">{itemIndex + 1}.</span>
+                  <span className="font-semibold text-[#346a2c]">{itemIndex + 1}.</span>
                   <span>{item}</span>
                 </li>
               ))}
@@ -1248,7 +1217,7 @@ export function ProjectsPanelContent({
                   rel="noreferrer"
                   className="rounded-full border border-[#9cc47a] bg-[#f8fff0] px-3 py-1.5 text-[12px] font-semibold text-[#173b72] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3d7f35]"
                 >
-                  {url.includes("onrender.com") ? "Open live demo" : linkIndex === 0 ? "Open source" : `Reference ${linkIndex + 1}`}
+                  {url.includes("onrender.com") ? "Open live demo" : url.startsWith("https://github.com/") ? "View on GitHub" : `Reference ${linkIndex + 1}`}
                 </a>
               ))}
             </div>
@@ -1290,6 +1259,9 @@ export function ContactPanelContent({
     setSubmitAttempted(true);
 
     if (hasMissingFields) {
+      event.currentTarget.querySelector<HTMLElement>(
+        missingFields.name ? '[name="Name"]' : missingFields.email ? '[name="Email"]' : '[name="Message"]',
+      )?.focus();
       setSendFeedback({
         kind: "error",
         text: "Please fill in all fields before sending.",
@@ -1304,8 +1276,11 @@ export function ContactPanelContent({
     setSendFeedback(null);
     setIsSending(true);
 
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
-      const response = await fetch("https://formsubmit.co/ajax/roope.aa@hotmail.com", {
+      const response = await fetch(`https://formsubmit.co/ajax/${profile.email}`, {
+        signal: controller.signal,
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1321,19 +1296,21 @@ export function ContactPanelContent({
         }),
       });
 
-      if (!response.ok) {
+      const result = await response.json();
+      if (!response.ok || (result?.success !== true && result?.success !== "true")) {
         throw new Error("Form submit failed");
       }
 
-      setSendFeedback({ kind: "ok", text: "Message sent successfully." });
+      setSendFeedback({ kind: "ok", text: "Thanks! Your message has been submitted." });
       setContactDraft({ name: "", email: "", message: "" });
       setSubmitAttempted(false);
     } catch {
       setSendFeedback({
         kind: "error",
-        text: "Sending failed. Please try again or email me directly at roope.aa@hotmail.com.",
+        text: `Could not confirm submission. Please email me at ${profile.email}.`,
       });
     } finally {
+      window.clearTimeout(timeout);
       setIsSending(false);
     }
   };
@@ -1352,9 +1329,9 @@ export function ContactPanelContent({
               <span className="block text-[1em]">together.</span>
             </h3>
             <div className="relative z-[1] mt-1.5 space-y-0.5 text-[9.5px] text-white/96">
-              <p>040 528 3008</p>
-              <p>roope.aa@hotmail.com</p>
-              <p>Vantaa, Hämeenkylä</p>
+              <p>{profile.phone}</p>
+              <p>{profile.email}</p>
+              <p>{profile.location}</p>
             </div>
             <div className="relative z-[1] mt-2 min-h-0 flex-1">
               <div className="relative h-full w-[88%] min-h-[120px] border border-[#e3bcc1]/90 bg-[#f2e5ea] p-1">
@@ -1379,16 +1356,16 @@ export function ContactPanelContent({
               </div>
             </div>
             <div className="grid grid-cols-4 items-center justify-items-center gap-1.5 px-2 pb-1.5 pt-1.5">
-              <SocialLogoLink href="https://www.linkedin.com/in/roope-aaltonen/" label="LinkedIn" className="!h-10 !w-10 !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
+              <SocialLogoLink href={profile.linkedin} label="LinkedIn" className="!h-10 !w-10 !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
                 <LinkedInGlyph />
               </SocialLogoLink>
               <SocialLogoLink href={INSTAGRAM_URL} label="Instagram" className="!h-10 !w-10 !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
                 <InstagramGlyph />
               </SocialLogoLink>
-              <SocialLogoLink href="https://facebook.com/roope.aaltonen.5" label="Facebook" className="!h-10 !w-10 !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
+              <SocialLogoLink href="https://www.facebook.com/roope.aaltonen.5" label="Facebook" className="!h-10 !w-10 !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
                 <FacebookGlyph />
               </SocialLogoLink>
-              <SocialLogoLink href="https://github.com/roopeaal" label="GitHub" className="!h-10 !w-10 !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
+              <SocialLogoLink href={profile.github} label="GitHub" className="!h-10 !w-10 !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
                 <GitHubGlyph />
               </SocialLogoLink>
             </div>
@@ -1399,7 +1376,7 @@ export function ContactPanelContent({
   }
 
   return (
-    <div className="contact-page h-full w-full overflow-y-auto rounded-none bg-[linear-gradient(180deg,#ef6620_0%,#e85517_100%)] text-[#1f120b] lg:overflow-hidden">
+    <div className="contact-page h-full w-full overflow-y-auto rounded-none bg-[linear-gradient(170deg,#c3460c_0%,#bd400d_46%,#ef651f_100%)] text-[#1f120b] ">
       <div className="contact-page-layout relative grid min-h-full gap-0 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)]">
         <section className="contact-page-intro relative flex min-h-0 flex-col px-5 pb-0 pt-6 text-white sm:px-7 lg:min-h-0 lg:px-9 lg:pt-7">
           <h2 className="contact-page-heading relative z-[2] w-full max-w-none text-[clamp(2.45rem,14vw,4rem)] font-extrabold leading-[0.88] tracking-[-0.03em] text-white [text-shadow:0_2px_0_rgba(118,48,20,0.22)] lg:max-w-[700px] lg:text-[clamp(2rem,4.7vw,4.35rem)]">
@@ -1412,9 +1389,9 @@ export function ContactPanelContent({
           </h2>
 
           <div className="contact-page-details relative z-[2] mt-4 space-y-1 text-[clamp(18px,1.9vw,26px)] font-medium leading-[1.12] text-white/98">
-            <a href="tel:+358405283008" className="block w-fit transition hover:text-[#ffe9db]">040 528 3008</a>
-            <a href="mailto:roope.aa@hotmail.com" className="block w-fit transition hover:text-[#ffe9db]">roope.aa@hotmail.com</a>
-            <p>Vantaa, Hämeenkylä</p>
+            <a href={profile.phoneHref} className="block w-fit transition hover:text-[#ffe9db]">{profile.phone}</a>
+            <a href={`mailto:${profile.email}`} className="block w-fit transition hover:text-[#ffe9db]">{profile.email}</a>
+            <p>{profile.location}</p>
           </div>
 
           <div className="contact-page-art relative z-[2] mt-5 flex min-h-0 flex-none items-end lg:mt-4 lg:min-h-0 lg:flex-1">
@@ -1425,7 +1402,6 @@ export function ContactPanelContent({
                 fill
                 sizes="(max-width: 1024px) 100vw, 560px"
                 className="object-contain object-center p-3"
-                priority={false}
                 draggable={false}
               />
             </div>
@@ -1436,9 +1412,12 @@ export function ContactPanelContent({
           <div className="contact-page-form-card relative z-[2] flex min-h-0 w-full flex-col border border-t-0 border-[#ecb8ce]/85 bg-[#f3e6eb] px-5 pb-7 pt-7 shadow-[0_14px_28px_rgba(76,28,15,0.1)] sm:px-8 lg:min-h-0 lg:flex-[0_0_80%] lg:border-0">
             <h3 className="contact-page-form-title max-w-full text-[clamp(2.05rem,9.5vw,3.25rem)] font-semibold leading-[1.03] text-[#8b3f1c]">Fill in your details</h3>
 
-            <form onSubmit={handleContactSubmit} className="contact-page-form mt-5 flex min-h-0 flex-1 flex-col gap-3.5" autoComplete="off">
+            <form onSubmit={handleContactSubmit} className="contact-page-form mt-5 flex min-h-0 flex-1 flex-col gap-3.5">
               <input
                 name="Name"
+                aria-label="Name"
+                aria-required="true"
+                readOnly={isSending}
                 type="text"
                 placeholder="Name"
                 autoComplete="name"
@@ -1448,12 +1427,15 @@ export function ContactPanelContent({
                   setSendFeedback(null);
                 }}
                 aria-invalid={submitAttempted && missingFields.name}
-                className={`contact-page-input min-w-0 w-full rounded-full border bg-[#eb5f1f] px-5 py-3.5 text-[16px] text-white placeholder:text-[#ffd5be] outline-none transition focus:border-[#b84910] sm:text-[17px] ${
+                className={`contact-page-input min-w-0 w-full rounded-full border bg-[#b5400d] px-5 py-3.5 text-[16px] text-white placeholder:text-white outline-none transition focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#793419] sm:text-[17px] ${
                   submitAttempted && missingFields.name ? "border-[#bb2d2d]" : "border-[#d1652c]"
                 }`}
               />
               <input
                 name="Email"
+                aria-label="Email"
+                aria-required="true"
+                readOnly={isSending}
                 type="email"
                 placeholder="Email"
                 autoComplete="email"
@@ -1463,12 +1445,15 @@ export function ContactPanelContent({
                   setSendFeedback(null);
                 }}
                 aria-invalid={submitAttempted && missingFields.email}
-                className={`contact-page-input min-w-0 w-full rounded-full border bg-[#eb5f1f] px-5 py-3.5 text-[16px] text-white placeholder:text-[#ffd5be] outline-none transition focus:border-[#b84910] sm:text-[17px] ${
+                className={`contact-page-input min-w-0 w-full rounded-full border bg-[#b5400d] px-5 py-3.5 text-[16px] text-white placeholder:text-white outline-none transition focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#793419] sm:text-[17px] ${
                   submitAttempted && missingFields.email ? "border-[#bb2d2d]" : "border-[#d1652c]"
                 }`}
               />
               <textarea
                 name="Message"
+                aria-label="Message"
+                aria-required="true"
+                readOnly={isSending}
                 placeholder="Write your message..."
                 autoComplete="off"
                 value={contactDraft.message}
@@ -1477,7 +1462,7 @@ export function ContactPanelContent({
                   setSendFeedback(null);
                 }}
                 aria-invalid={submitAttempted && missingFields.message}
-                className={`contact-page-message min-h-[168px] w-full min-w-0 flex-1 resize-y rounded-[28px] border bg-[#eb5f1f] px-5 py-4 text-[16px] leading-7 text-white placeholder:text-[#ffd5be] outline-none transition focus:border-[#b84910] sm:min-h-[180px] sm:rounded-[34px] sm:text-[17px] lg:resize-none ${
+                className={`contact-page-message min-h-[168px] w-full min-w-0 flex-1 resize-y rounded-[28px] border bg-[#b5400d] px-5 py-4 text-[16px] leading-7 text-white placeholder:text-white outline-none transition focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#793419] sm:min-h-[180px] sm:rounded-[34px] sm:text-[17px] lg:resize-none ${
                   submitAttempted && missingFields.message ? "border-[#bb2d2d]" : "border-[#d1652c]"
                 }`}
               />
@@ -1491,7 +1476,7 @@ export function ContactPanelContent({
                   {isSending ? "Sending..." : "Send"}
                 </button>
                 {sendFeedback ? (
-                  <p className={`mt-2 text-[12px] ${sendFeedback.kind === "ok" ? "text-[#2e7f3f]" : "text-[#bf3e3e]"}`}>
+                  <p role="status" className={`mt-2 text-[13px] ${sendFeedback.kind === "ok" ? "text-[#226430]" : "text-[#9d2525]"}`}>
                     {sendFeedback.text}
                   </p>
                 ) : null}
@@ -1500,16 +1485,16 @@ export function ContactPanelContent({
           </div>
 
           <div className="contact-page-socials relative z-[2] grid w-full grid-cols-4 items-center justify-items-center gap-2 px-3 pb-5 pt-3 sm:px-8 lg:pt-2">
-            <SocialLogoLink href="https://www.linkedin.com/in/roope-aaltonen/" label="LinkedIn" className="contact-page-social-link !h-[clamp(76px,8vw,132px)] !w-[clamp(76px,8vw,132px)] !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
+            <SocialLogoLink href={profile.linkedin} label="LinkedIn" className="contact-page-social-link !h-[clamp(44px,15vw,80px)] !w-[clamp(44px,15vw,80px)] !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
               <LinkedInGlyph />
             </SocialLogoLink>
-            <SocialLogoLink href={INSTAGRAM_URL} label="Instagram" className="contact-page-social-link !h-[clamp(76px,8vw,132px)] !w-[clamp(76px,8vw,132px)] !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
+            <SocialLogoLink href={INSTAGRAM_URL} label="Instagram" className="contact-page-social-link !h-[clamp(44px,15vw,80px)] !w-[clamp(44px,15vw,80px)] !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
               <InstagramGlyph />
             </SocialLogoLink>
-            <SocialLogoLink href="https://facebook.com/roope.aaltonen.5" label="Facebook" className="contact-page-social-link !h-[clamp(76px,8vw,132px)] !w-[clamp(76px,8vw,132px)] !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
+            <SocialLogoLink href="https://www.facebook.com/roope.aaltonen.5" label="Facebook" className="contact-page-social-link !h-[clamp(44px,15vw,80px)] !w-[clamp(44px,15vw,80px)] !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
               <FacebookGlyph />
             </SocialLogoLink>
-            <SocialLogoLink href="https://github.com/roopeaal" label="GitHub" className="contact-page-social-link !h-[clamp(76px,8vw,132px)] !w-[clamp(76px,8vw,132px)] !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
+            <SocialLogoLink href={profile.github} label="GitHub" className="contact-page-social-link !h-[clamp(44px,15vw,80px)] !w-[clamp(44px,15vw,80px)] !border-0 !bg-transparent !shadow-none hover:!translate-y-0">
               <GitHubGlyph />
             </SocialLogoLink>
           </div>
@@ -1598,57 +1583,5 @@ function GitHubGlyph() {
         fill="#FFFFFF"
       />
     </svg>
-  );
-}
-
-
-function SimpleTile({
-  children,
-  title,
-}: {
-  children: React.ReactNode;
-  title?: string;
-}) {
-  return (
-    <div className="rounded border border-[#dcdcdc] bg-white px-3 py-2 text-[#111827]">
-      {title ? <p className="text-[12px] uppercase tracking-[0.12em] text-[#8b96a8]">{title}</p> : null}
-      <div className={title ? "mt-1" : undefined}>{children}</div>
-    </div>
-  );
-}
-
-function Tag({ children }: { children: React.ReactNode }) {
-  return <span className="rounded border border-[#d9e1eb] bg-[#f7fafc] px-3 py-1 text-[11px] text-[#677489]">{children}</span>;
-}
-
-function ActionLink({
-  href,
-  external = false,
-  children,
-}: {
-  href: string;
-  external?: boolean;
-  children: React.ReactNode;
-}) {
-  if (external) {
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center rounded border border-[#d9e1eb] bg-white px-3 py-2 text-[13px] font-medium text-[#334155] transition hover:bg-[#f8fafc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b74ff]"
-      >
-        {children}
-      </a>
-    );
-  }
-
-  return (
-    <Link
-      href={href}
-      className="inline-flex items-center rounded border border-[#d9e1eb] bg-white px-3 py-2 text-[13px] font-medium text-[#334155] transition hover:bg-[#f8fafc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b74ff]"
-    >
-      {children}
-    </Link>
   );
 }

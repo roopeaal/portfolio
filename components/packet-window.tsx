@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, useCallback, useState } from "react";
+import { useEffect, useLayoutEffect, useId, useRef, type KeyboardEvent, type ReactNode, useCallback, useState } from "react";
 import type { PanelSidebarItem } from "@/components/portfolio-panel-content";
 
 type PacketPanelType = "home" | "about" | "projects" | "contact";
@@ -17,7 +17,6 @@ interface PacketWindowProps {
   sidebarItems?: PanelSidebarItem[];
   browserUrl?: string;
   browserLink?: string;
-  shellTitle?: string;
   onSelectPanel?: (panel: PacketPanelType) => void;
 }
 
@@ -29,7 +28,7 @@ const PANEL_NAV_ITEMS: Array<{ panel: PacketPanelType; label: string; href: stri
 ];
 
 const FOCUSABLE_SELECTOR = [
-  "a[href]",
+  "a[href]:not([tabindex='-1'])",
   "button:not([disabled])",
   "input:not([disabled])",
   "select:not([disabled])",
@@ -47,12 +46,10 @@ export function PacketWindow({
   sidebarItems = [],
   browserUrl,
   browserLink,
-  shellTitle,
   onSelectPanel,
 }: PacketWindowProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const lastFocusedElementRef = useRef<HTMLElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const [isMobileViewport, setIsMobileViewport] = useState(false);
 
@@ -66,28 +63,13 @@ export function PacketWindow({
     return () => query.removeEventListener("change", sync);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-
-    lastFocusedElementRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-
-    const frame = window.requestAnimationFrame(() => {
-      const dialog = dialogRef.current;
-      if (!dialog) return;
-      const focusable = dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
-      const firstTarget = focusable[0] ?? dialog;
-      firstTarget.focus();
-    });
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (open) return;
-    lastFocusedElementRef.current?.focus?.();
-  }, [open]);
+  // The tab that was just activated becomes plain text, so move focus into the new view.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    const target = dialog.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? dialog;
+    target.focus({ preventScroll: true });
+  }, [open, type]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
@@ -102,7 +84,7 @@ export function PacketWindow({
     if (!dialog) return;
 
     const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-      (element) => !element.hasAttribute("disabled") && element.getAttribute("aria-hidden") !== "true",
+      (element) => element.tabIndex >= 0 && element.getClientRects().length > 0 && !element.closest('[inert], [aria-hidden="true"]'),
     );
 
     if (focusable.length === 0) {
@@ -131,7 +113,6 @@ export function PacketWindow({
   const windowTransition = useFastWindowMotion ? { duration: 0.04 } : { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const };
   const windowInitial = useFastWindowMotion ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.9, y: 18 };
   const windowExit = useFastWindowMotion ? { opacity: 0, scale: 1, y: 0 } : { opacity: 0, scale: 0.9, y: 18 };
-  const isExpandedPanel = type === "about" || type === "contact" || type === "projects";
   const showMobileSidebar = sidebarItems.length > 1;
   const browserDisplayUrl = browserUrl ?? "identity.local/roope-aaltonen";
   const compactBrowserDisplayUrl = browserDisplayUrl.replace(/^https?:\/\/(www\.)?/, "");
@@ -143,15 +124,15 @@ export function PacketWindow({
   const renderSidebarItem = (item: PanelSidebarItem, variant: "mobile" | "desktop") => {
     const itemClassName =
       variant === "mobile"
-        ? `inline-flex shrink-0 items-center whitespace-nowrap rounded-[4px] border px-3 py-1.5 text-[12px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b74ff] ${
+        ? `inline-flex shrink-0 items-center whitespace-nowrap rounded-[4px] border px-2.5 py-2 text-[12px]! font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b74ff] ${
             item.active
               ? "border-[#c8c8c8] bg-white text-[#374151]"
-              : "border-[#d9d9d9] bg-[#f7f7f7] text-[#5b6778] hover:bg-white hover:text-[#374151]"
+              : "border-[#d9d9d9] bg-[#f7f7f7] text-[#505d70] hover:bg-white hover:text-[#374151]"
           }`
         : `flex w-full items-center border-b border-[#dfdfdf] px-3 py-1.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4b74ff] ${
             item.active
               ? "bg-[#f7f7f7] text-[#374151]"
-              : "text-[#5b6778] hover:bg-[#f8f8f8] hover:text-[#374151]"
+              : "text-[#505d70] hover:bg-[#f8f8f8] hover:text-[#374151]"
           }`;
 
     if (item.onSelect) {
@@ -214,14 +195,14 @@ export function PacketWindow({
               <button
                 type="button"
                 onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleHardClose(); }}
-                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[3px] border border-[#cfcfcf] bg-[#f3f3f3] text-[16px] leading-none text-[#808080] transition hover:bg-[#ebebeb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b74ff]"
+                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[3px] border border-[#cfcfcf] bg-[#f3f3f3] text-[16px] leading-none text-[#575757] transition hover:bg-[#ebebeb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b74ff]"
                 aria-label="Close window"
               >
                 ×
               </button>
             </div>
 
-            <div className="flex h-[30px] items-end justify-start gap-1 overflow-x-auto border-b border-[#d6d6d6] bg-[#f4f4f4] px-3 pt-1 text-[12px] [scrollbar-width:none] sm:justify-center [&::-webkit-scrollbar]:hidden">
+            <div className="flex h-[30px] items-end justify-start gap-0 overflow-x-auto min-[380px]:gap-1 border-b border-[#d6d6d6] bg-[#f4f4f4] px-1 pt-1 text-[11px] min-[380px]:px-3 min-[380px]:text-[12px] [scrollbar-width:none] sm:justify-center [&::-webkit-scrollbar]:hidden">
               {PANEL_NAV_ITEMS.map((item) => {
                 const isActive = item.panel === type;
 
@@ -230,7 +211,7 @@ export function PacketWindow({
                     <span
                       key={item.panel}
                       aria-current="page"
-                      className="shrink-0 whitespace-nowrap rounded-t-[2px] border border-b-0 border-[#c8c8c8] bg-[#f9f9f9] px-3 py-[5px] font-medium text-[#4a4a4a]"
+                      className="shrink-0 whitespace-nowrap rounded-t-[2px] border border-b-0 border-[#c8c8c8] bg-[#f9f9f9] px-1.5 py-[5px] min-[380px]:px-3 font-medium text-[#4a4a4a]"
                     >
                       {item.label}
                     </span>
@@ -243,11 +224,11 @@ export function PacketWindow({
                     href={item.href}
                     scroll={false}
                     onClick={(event) => {
-                      if (!onSelectPanel) return;
+                      if (!onSelectPanel || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                       event.preventDefault();
                       onSelectPanel(item.panel);
                     }}
-                    className="shrink-0 whitespace-nowrap rounded-t-[2px] border border-b-0 border-transparent px-3 py-[5px] text-[#7f8794] transition hover:border-[#d4d7dc] hover:bg-[#f8f8f8] hover:text-[#4a4a4a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b74ff]"
+                    className="shrink-0 whitespace-nowrap rounded-t-[2px] border border-b-0 border-transparent px-1.5 py-[5px] min-[380px]:px-3 text-[#525d6d] transition hover:border-[#d4d7dc] hover:bg-[#f8f8f8] hover:text-[#4a4a4a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b74ff]"
                   >
                     {item.label}
                   </Link>
@@ -270,7 +251,7 @@ export function PacketWindow({
                     </button>
                   </div>
 
-                  <div className="flex min-w-0 items-center gap-1 overflow-hidden border-b border-[#cfcfcf] bg-[#efefef] px-1.5 py-1.5 text-[12px] text-[#6e6e6e] sm:gap-2 sm:px-3">
+                  <div className="flex min-w-0 items-center gap-1 overflow-hidden border-b border-[#cfcfcf] bg-[#efefef] px-1.5 py-1.5 text-[12px] text-[#535353] sm:gap-2 sm:px-3">
                     <span className="inline-flex h-7 w-7 items-center justify-center border border-[#c8c8c8] bg-[#f8f8f8] text-[#646464]">&lt;</span>
                     <span className="inline-flex h-7 w-7 items-center justify-center border border-[#c8c8c8] bg-[#f8f8f8] text-[#646464]">&gt;</span>
                     <span className="hidden sm:inline">URL</span>
@@ -295,7 +276,7 @@ export function PacketWindow({
                     </button>
                   </div>
 
-                  <div className="block h-[calc(100%-72px)] overflow-hidden bg-white">{children}</div>
+                  <div className="block h-[calc(100%-78px)] overflow-hidden bg-white">{children}</div>
                 </div>
               </div>
             ) : (
@@ -307,7 +288,7 @@ export function PacketWindow({
                 ) : null}
 
                 <div
-                  className="mr-3 hidden w-[clamp(150px,13vw,174px)] shrink-0 overflow-hidden border border-[#a8a8a8] bg-[#efefef] lg:block"
+                  className="mr-3 hidden w-[clamp(150px,13vw,174px)] shrink-0 overflow-y-auto border border-[#a8a8a8] bg-[#efefef] lg:block"
                 >
                   <div className="border-b border-[#b4b4b4] bg-[#f2f2f2] px-3 py-2 text-center text-[12px] font-semibold tracking-wide text-[#666666]">
                     {sidebarTitle}
@@ -317,25 +298,8 @@ export function PacketWindow({
                   </div>
                 </div>
 
-                <div
-                  className={`min-h-0 min-w-0 flex-1 overflow-hidden border border-[#c5c5c5] bg-[#f4f4f4] ${
-                    isExpandedPanel ? "p-0" : "p-3 md:p-4"
-                  }`}
-                >
-                  {isExpandedPanel ? (
-                    <div className="h-full w-full overflow-hidden">{children}</div>
-                  ) : (
-                    <div className={`mx-auto h-full overflow-auto pr-1 ${shellTitle ? "flex flex-col" : ""}`}>
-                      {shellTitle ? (
-                        <>
-                          <div className="border border-[#c9c9c9] bg-[#efefef] px-4 py-1.5 text-center text-[14px] font-medium text-[#727272]">{shellTitle}</div>
-                          <div className="flex-1 border border-t-0 border-[#c9c9c9] bg-[#f8f8f8] px-4 py-4 md:px-5 md:py-4">{children}</div>
-                        </>
-                      ) : (
-                        <div className="h-full border border-[#c9c9c9] bg-[#f8f8f8] px-4 py-4 md:px-5 md:py-4">{children}</div>
-                      )}
-                    </div>
-                  )}
+                <div className="min-h-0 min-w-0 flex-1 overflow-hidden border border-[#c5c5c5] bg-[#f4f4f4]">
+                  {children}
                 </div>
               </div>
             )}

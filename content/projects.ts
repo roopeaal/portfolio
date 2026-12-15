@@ -2,6 +2,40 @@ import type { Project } from "@/types/project";
 
 export const projects: Project[] = [
   {
+    slug: "keepitgreen",
+    title: "KeepItGreen",
+    shortTitle: "KeepItGreen",
+    category: "Mobile / Full-stack",
+    summary:
+      "I worked on a recycling assistant for Finland. Scan a barcode, photograph an item or type its name to find sorting instructions in Finnish or English and a nearby collection point.",
+    overview: [
+      "A yoghurt pot can have a plastic cup, a foil lid and a cardboard sleeve. Each piece can belong in a different bin. KeepItGreen breaks packaging into parts and shows the guidance and source for each one.",
+      "A photo can suggest an object, but the material may still be unclear. The app asks the user to confirm it before applying the sorting rules. For supported products, the barcode lookup also works offline.",
+    ],
+    whatIDid: [
+      "Added and corrected Finnish packaging records, then checked the same barcode lookups with and without a connection.",
+      "Improved mobile navigation, the offline guide and map gestures for finding collection points.",
+      "Tested recognition flows across platforms and documented how to reproduce the results.",
+    ],
+    technicalHighlights: [
+      "Native iOS and Android builds can process images on the device when the required models are installed.",
+      "The web and Expo Go versions ask for permission before sending a photo to a separate Python service.",
+      "Shared TypeScript rules keep sorting guidance consistent across the app and the Fastify backend.",
+    ],
+    objective: "Help people in Finland sort individual packaging components and find a collection point.",
+    technicalScope: "Mobile and web interfaces, barcode and image recognition, offline data and location search.",
+    environment: "iOS, Android and web",
+    implementation: "Connected product lookup and material confirmation to shared recycling rules.",
+    validation: "Compared offline and online barcode results and recorded repeatable test cases.",
+    result:
+      "The project produced a working prototype for iOS, Android and the web. The November 2026 test run documented 2,316 passing automated tests. The project is still in development, and real-world image recognition accuracy has yet to be measured.",
+    learned: "Keep recognition suggestions separate from the rules that decide where each material goes.",
+    skillsDemonstrated: ["Offline data", "Cross-platform testing", "Mobile development", "Map interaction"],
+    stack: ["React Native", "Expo", "TypeScript", "Node.js", "Fastify", "Python", "Core ML", "ONNX Runtime"],
+    evidence: ["https://github.com/roopeaal/KierratysAppi"],
+    cardAccent: "phone",
+  },
+  {
     slug: "multi-platform-iot-security-lab",
     title: "Multi-Platform IoT Security Lab Comparison",
     shortTitle: "IoT Security Lab Comparison",
@@ -131,7 +165,7 @@ export const projects: Project[] = [
       "Implemented practical routing behavior with URL-synced popups, deep links and redirect routes.",
       "Configured the project for static export and automated GitHub Pages deployment with a clear frontend project structure.",
     ],
-    evidence: ["Source: https://raw.githubusercontent.com/roopeaal/portfolio/main/README.md"],
+    evidence: ["Source: https://github.com/roopeaal/portfolio"],
     cardAccent: "switch",
   },
   {
@@ -192,6 +226,7 @@ export const projects: Project[] = [
       "Iterated the project from a simpler airport guessing game into a deployed browser-based application with an interactive map and polished theme.",
     ],
     evidence: [
+      "https://github.com/roopeaal/Maanarvauspeli",
       "Live demo: https://maanarvauspeli-loader.onrender.com/",
       "Render free tier note: the first load may take around 30-90 seconds because of cold start.",
     ],
@@ -254,7 +289,7 @@ export const projects: Project[] = [
       "Built a working embedded prototype that connected real sensor input, on-device calculations and OLED output.",
       "Documented both the successful implementation and the technical limitations honestly, including accuracy and signal quality constraints.",
     ],
-    evidence: [],
+    evidence: ["https://github.com/roopeaal/pulsemaster-hrv-monitor"],
     cardAccent: "switch",
   },
   {
@@ -317,6 +352,7 @@ export const projects: Project[] = [
       "Documented the design, testing process and practical limitations clearly in a full course project report.",
     ],
     evidence: [
+      "https://github.com/roopeaal/pill-dispenser-project",
       "Project report completed: Pill Dispenser Project, Metropolia Embedded Systems Programming (May 2026).",
       "Recovery behavior tested by restarting during motor movement and restoring from EEPROM state.",
     ],

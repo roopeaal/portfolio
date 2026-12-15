@@ -6,3 +6,7 @@ build
 .env
 .env.local
 .DS_Store
+
+# Local build metadata
+*.tsbuildinfo
+next-env.d.ts

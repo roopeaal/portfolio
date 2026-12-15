@@ -1,46 +1,31 @@
-# Roope Aaltonen – interactive network-topology inspired portfolio homepage
+# Roope Aaltonen · ICT Engineering portfolio
 
-This is a Next.js portfolio built around a Packet Tracer / network-topology inspired homepage.
-The homepage is the real application surface and the popup windows are the source of truth for all meaningful content.
+[roopeaaltonen.fi](https://roopeaaltonen.fi/) is a static Next.js App Router site. A router, switch, PC and phone open four views within the same network diagram. Users can drag devices on desktop, tap them on mobile or open them with Enter or Space. Escape closes the active view. Without JavaScript, the home page provides the profile, projects, CV and contact links in plain HTML.
 
-## Stack
+## Development
 
-- Next.js 16 App Router
-- React 19
-- TypeScript
-- Tailwind CSS v4
-- Framer Motion
+Use Node.js 24 to match GitHub Actions. Install from the lockfile with `npm ci`, then run `npm run dev`. For a production preview, run the following commands.
 
-## Core product behavior
-
-- Homepage remains the primary interactive experience
-- Popup state is synced to the URL
-- Deep links work, for example:
-  - `/?panel=about`
-  - `/?panel=projects`
-  - `/?panel=projects&project=multi-platform-iot-security-lab`
-  - `/?panel=contact`
-- `/about`, `/projects` and `/contact` redirect to the matching homepage popup state
-- Projects are browsed inside the same popup window instead of separate duplicate pages
-
-## Main content files
-
-- `components/topology-hero.tsx` — homepage topology, node interaction and animation logic
-- `components/packet-window.tsx` — Packet Tracer style window shell with focus handling and keyboard support
-- `components/portfolio-panel-content.tsx` — real popup content for Home, About, Projects and Contact
-- `hooks/use-portfolio-panel-state.ts` — URL-synced popup state
-- `content/profile.ts` — profile and contact content source
-- `content/projects.ts` — project case study content source
-
-## Documentation
-
-- [Academic implementation report](docs/portfolio-academic-report.md)
-
-## Commands
-
-```bash
-npm install
+```sh
 npm run lint
 npm run typecheck
 npm run build
+npm start
 ```
+
+The preview serves the static `out/` directory on [localhost](http://127.0.0.1:3000/). In a second terminal, run `npx playwright install chromium` followed by `npm test`. Use `BROWSER_CHANNEL=chrome npm test` with an existing Chrome installation, or set `BASE_URL` to test a different deployment. Tests intercept form submissions without sending email.
+
+## Maintenance
+
+- Edit the English biography and shared contact details in `content/profile.ts`. Check the public one-page CV in `public/cv.pdf` and the small PC preview in `public/monitor-preview.jpg` when these change.
+- Add a project to `content/projects.ts`. Keep existing slugs stable. Place the image in `public/portfolio/` and set its entry in `PROJECT_CARD_MEDIA` in `components/portfolio-panel-content.tsx`. Optional demo links belong in `PROJECT_HERO_ACTIONS`. Check the [overview](https://roopeaaltonen.fi/?panel=projects) and a [direct link](https://roopeaaltonen.fi/?panel=projects&project=keepitgreen).
+- The topology and pointer handling are in `components/topology-hero.tsx`. The window and keyboard behaviour are in `components/packet-window.tsx`. The URL state lives in `hooks/use-portfolio-panel-state.ts`. The routes `/about/`, `/projects/` and `/contact/` open the matching view.
+- The [About Me](https://roopeaaltonen.fi/?panel=about) tabs use `components/about-tech-stack.tsx` and `components/about-awards-cabinet.tsx`. Check the static technology list with reduced motion or WebGL disabled. Badge images and certificates are in `public/certifications/`.
+- [Contact Me](https://roopeaaltonen.fi/?panel=contact) submits through FormSubmit. A successful response must contain a positive success flag. Browser tests do not establish email delivery.
+- Keep the 1200 × 630 site preview at `public/portfolio-preview.png`, domain in `public/CNAME` and metadata in `app/layout.tsx` in sync.
+
+## Publishing
+
+A push to `main` triggers [GitHub Actions](https://github.com/roopeaal/portfolio/actions/workflows/deploy.yml). The workflow installs locked dependencies, runs lint and type checks, builds the static site and deploys `out/` to GitHub Pages. Check the deployment and repeat the browser tests against the live domain. To roll back a release, revert the corresponding Git commit and push the revert to main.
+
+[Original implementation report in Finnish, 7 May 2026](docs/portfolio-academic-report.md)
