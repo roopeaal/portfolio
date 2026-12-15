@@ -1,4 +1,4 @@
-import { TopologyHero } from "@/components/topology-hero";
+import { InteractiveTopology } from "@/components/interactive-topology";
 import { profile } from "@/content/profile";
 import { projects } from "@/content/projects";
 
@@ -35,7 +35,7 @@ export default function HomePage() {
           ))}
         </article>
       </noscript>
-      <TopologyHero />
+      <InteractiveTopology />
       <script dangerouslySetInnerHTML={{ __html: initialClocks }} />
     </main>
   );

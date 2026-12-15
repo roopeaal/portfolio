@@ -15,7 +15,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, LazyMotion, domAnimation, m as motion, useReducedMotion } from "framer-motion";
 import { PacketWindow } from "@/components/packet-window";
 import { RetroComputer } from "@/components/retro-computer";
 import {
@@ -1223,9 +1223,6 @@ export function TopologyHero() {
   const networkModeRef = useRef<NetworkMode>("stable");
   const openWindowRef = useRef<WindowType | null>(null);
   const typingActiveRef = useRef(false);
-  const activeRef = useRef<ActiveNode>(null);
-  const routerGlitchActiveRef = useRef(false);
-  const phoneRingingRef = useRef(false);
 
   const nodePositionsRef = useRef<Record<NodeKey, NodePosition>>(INITIAL_NODE_POSITIONS);
   const topologyNodePositionsRef = useRef<Record<NodeKey, NodePosition>>(INITIAL_NODE_POSITIONS);
@@ -1394,18 +1391,6 @@ export function TopologyHero() {
     networkModeRef.current = networkMode;
   }, [networkMode]);
 
-  useEffect(() => {
-    activeRef.current = active;
-  }, [active]);
-
-  useEffect(() => {
-    routerGlitchActiveRef.current = routerGlitchActive;
-  }, [routerGlitchActive]);
-
-  useEffect(() => {
-    phoneRingingRef.current = phoneRinging;
-  }, [phoneRinging]);
-
   const aboutCableAttach = getAnimatedDevicePoint(
     "about",
     isMobileTopology
@@ -1520,38 +1505,6 @@ export function TopologyHero() {
       setCurrentTime(Date.now());
     }, 1000);
 
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let lastMotionFrame = 0;
-    let motionFrame = 0;
-
-    const animateMotion = (time: number) => {
-      const isMobile = mobileTopologyRef.current;
-      const needsMotionFrame = networkModeRef.current !== "stable"
-        || typingActiveRef.current
-        || routerGlitchActiveRef.current
-        || phoneRingingRef.current
-        || (!reduce.matches && activeRef.current === "about");
-
-      if (openWindowRef.current || !needsMotionFrame) {
-        lastMotionFrame = time;
-        motionFrame = window.requestAnimationFrame(animateMotion);
-        return;
-      }
-
-      const targetFrameMs = isMobile ? 32 : 28;
-      const elapsed = lastMotionFrame ? time - lastMotionFrame : targetFrameMs;
-
-      if (elapsed >= targetFrameMs) {
-        lastMotionFrame = time;
-        tickRef.current += (elapsed / targetFrameMs) * (isMobile ? 0.62 : 0.7);
-        setMotionTick(tickRef.current);
-      }
-
-      motionFrame = window.requestAnimationFrame(animateMotion);
-    };
-
-    motionFrame = window.requestAnimationFrame(animateMotion);
-
     const typingTimer = window.setInterval(() => {
       if (!typingActiveRef.current || openWindowRef.current) return;
       setTypingStep((value) => value + 1);
@@ -1560,12 +1513,36 @@ export function TopologyHero() {
     return () => {
       window.cancelAnimationFrame(initialClockFrame);
       window.clearInterval(clockTimer);
-      window.cancelAnimationFrame(motionFrame);
       window.clearInterval(typingTimer);
       timeoutIds.forEach((id) => window.clearTimeout(id));
     };
   }, []);
 
+  const needsMotionFrame = !openWindow && (
+    networkMode !== "stable" || typingActive || routerGlitchActive || phoneRinging
+    || (!reducedMotion && active === "about")
+  );
+
+  useEffect(() => {
+    if (!needsMotionFrame) return;
+
+    // Keep the original cadence, but stop requesting frames between animations.
+    const targetFrameMs = isMobileTopology ? 32 : 28;
+    let lastMotionFrame = performance.now();
+    let motionFrame: number;
+    const animateMotion = (time: number) => {
+      const elapsed = time - lastMotionFrame;
+      if (elapsed >= targetFrameMs) {
+        lastMotionFrame = time;
+        tickRef.current += (elapsed / targetFrameMs) * (isMobileTopology ? 0.62 : 0.7);
+        setMotionTick(tickRef.current);
+      }
+      motionFrame = window.requestAnimationFrame(animateMotion);
+    };
+
+    motionFrame = window.requestAnimationFrame(animateMotion);
+    return () => window.cancelAnimationFrame(motionFrame);
+  }, [needsMotionFrame, isMobileTopology]);
 
   useEffect(() => {
     nodePositionsRef.current = nodePositions;
@@ -1930,6 +1907,8 @@ export function TopologyHero() {
     };
   }, [activateNode]);
 
+  // The phone displays minutes. Only the toolbar needs to update every second.
+  const phoneTime = currentTime === null ? null : Math.floor(currentTime / 60_000) * 60_000;
   const elapsedSeconds = baseStart && currentTime
     ? Math.max(0, Math.floor((currentTime - baseStart) / 1000) + manualOffset)
     : 0;
@@ -2069,7 +2048,7 @@ export function TopologyHero() {
   };
 
   return (
-    <>
+    <LazyMotion features={domAnimation} strict>
       <section
         className="pt-ui relative h-[100dvh] w-screen max-w-[100vw] overflow-hidden bg-[#fbfbfb]"
         inert={Boolean(openWindow)}
@@ -2213,7 +2192,7 @@ export function TopologyHero() {
                   label={NODE_META.contact.label}
                   deviceName={NODE_META.contact.deviceName}
                 >
-                  <SmartphoneIllustration ringing={phoneRinging} tick={phoneRinging ? motionTick : 0} noWifi={!routerWifiReady} currentTime={currentTime} />
+                  <SmartphoneIllustration ringing={phoneRinging} tick={phoneRinging ? motionTick : 0} noWifi={!routerWifiReady} currentTime={phoneTime} />
                 </NodeButton>
 
                 <motion.svg
@@ -2389,7 +2368,7 @@ export function TopologyHero() {
         ) : null}
         {openWindow === "contact" ? <ContactPanelContent section={contactSection} /> : null}
       </PacketWindow>
-    </>
+    </LazyMotion>
   );
 }
 
@@ -3302,6 +3281,7 @@ const SwitchIllustration = memo(function SwitchIllustration({ active }: { active
     front: `${uid}-front`,
     bezel: `${uid}-bezel`,
     led: `${uid}-led`,
+    port: `${uid}-port`,
     portShell: `${uid}-port-shell`,
     portInner: `${uid}-port-inner`,
     portLip: `${uid}-port-lip`,
@@ -3385,6 +3365,22 @@ const SwitchIllustration = memo(function SwitchIllustration({ active }: { active
             <clipPath id={ids.frontClip}>
               <rect x="50" y="289" width="917" height="165" rx="11" />
             </clipPath>
+            <g id={ids.port}>
+              <path
+                d="M0 401 V352 Q0 345 6 345 H23 L31 334 H53 L61 345 H78 Q84 345 84 352 V401 Z"
+                fill={`url(#${ids.portShell})`}
+              />
+              <path
+                d="M7 399 V355 Q7 350 11 350 H26 L33 341 H51 L58 350 H73 Q77 350 77 355 V399 Z"
+                fill={`url(#${ids.portInner})`}
+              />
+              <path
+                d="M2 347 Q3 341 9 341 H24 L32 331 H52 L60 341 H75 Q81 341 82 347 H77 Q76 345 73 345 H58 L51 336 H33 L26 345 H11 Q8 345 7 347 Z"
+                fill={`url(#${ids.portLip})`}
+                opacity="0.95"
+              />
+              <line x1="8" y1="398" x2="76" y2="398" stroke="#29456f" strokeWidth="1" opacity="0.35" />
+            </g>
           </defs>
 
           <g>
@@ -3516,77 +3512,7 @@ const SwitchIllustration = memo(function SwitchIllustration({ active }: { active
               strokeWidth="3"
             />
 
-            {portXs.map((x) => (
-              <g key={x}>
-                <path
-                  d={`
-                    M ${x} 401
-                    L ${x} 352
-                    Q ${x} 345 ${x + 6} 345
-                    L ${x + 23} 345
-                    L ${x + 31} 334
-                    L ${x + 53} 334
-                    L ${x + 61} 345
-                    L ${x + 78} 345
-                    Q ${x + 84} 345 ${x + 84} 352
-                    L ${x + 84} 401
-                    Z
-                  `}
-                  fill={`url(#${ids.portShell})`}
-                />
-
-                <path
-                  d={`
-                    M ${x + 7} 399
-                    L ${x + 7} 355
-                    Q ${x + 7} 350 ${x + 11} 350
-                    L ${x + 26} 350
-                    L ${x + 33} 341
-                    L ${x + 51} 341
-                    L ${x + 58} 350
-                    L ${x + 73} 350
-                    Q ${x + 77} 350 ${x + 77} 355
-                    L ${x + 77} 399
-                    Z
-                  `}
-                  fill={`url(#${ids.portInner})`}
-                />
-
-                <path
-                  d={`
-                    M ${x + 2} 347
-                    Q ${x + 3} 341 ${x + 9} 341
-                    L ${x + 24} 341
-                    L ${x + 32} 331
-                    L ${x + 52} 331
-                    L ${x + 60} 341
-                    L ${x + 75} 341
-                    Q ${x + 81} 341 ${x + 82} 347
-                    L ${x + 77} 347
-                    Q ${x + 76} 345 ${x + 73} 345
-                    L ${x + 58} 345
-                    L ${x + 51} 336
-                    L ${x + 33} 336
-                    L ${x + 26} 345
-                    L ${x + 11} 345
-                    Q ${x + 8} 345 ${x + 7} 347
-                    Z
-                  `}
-                  fill={`url(#${ids.portLip})`}
-                  opacity="0.95"
-                />
-
-                <line
-                  x1={x + 8}
-                  y1={398}
-                  x2={x + 76}
-                  y2={398}
-                  stroke="#29456f"
-                  strokeWidth="1"
-                  opacity="0.35"
-                />
-              </g>
-            ))}
+            {portXs.map((x) => <use key={x} href={`#${ids.port}`} x={x} />)}
 
             <line x1="191" y1="318" x2="892" y2="318" stroke="#faf8f3" strokeWidth="1.2" opacity="0.65" />
             <line x1="191" y1="425" x2="892" y2="425" stroke="#888987" strokeWidth="1.1" opacity="0.55" />
@@ -3762,11 +3688,15 @@ function formatClock(value: Date) {
   return value.toTimeString().slice(0, 8).replaceAll(":", ".");
 }
 
-let phoneDateFormat: Intl.DateTimeFormat | undefined;
+// The illustrated lock screen always uses the same US English date format.
+const PHONE_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const PHONE_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
 
 function formatPhoneDate(value: Date) {
-  phoneDateFormat ??= new Intl.DateTimeFormat("en-US", { weekday: "long", day: "numeric", month: "long" });
-  return phoneDateFormat.format(value);
+  return `${PHONE_WEEKDAYS[value.getDay()]}, ${PHONE_MONTHS[value.getMonth()]} ${value.getDate()}`;
 }
 
 function formatElapsed(totalSeconds: number) {

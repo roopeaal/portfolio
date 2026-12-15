@@ -43,6 +43,35 @@ const keys: KeySpec[] = [
   ...buildRow(10, 98, [52, 52, 52, 212, 52, 52, 52, 52, 52], 22),
 ];
 
+// Keycaps of the same size share their artwork. Only the reference and
+// vertical offset change when a key is pressed.
+function keycapId({ w, h, dark }: KeySpec, pressed: boolean) {
+  return `key-${w}-${h}-${pressed ? "pressed" : dark ? "dark" : "light"}`;
+}
+
+const keycaps = new Map<string, { spec: KeySpec; pressed: boolean }>();
+for (const spec of keys) {
+  for (const pressed of [false, true]) {
+    keycaps.set(keycapId(spec, pressed), { spec, pressed });
+  }
+}
+
+const keycapDefinitions = Array.from(keycaps, ([id, { spec: { w, h = 24, dark }, pressed }]) => (
+  <g key={id} id={id} filter="url(#keyShadow)">
+    <rect width={w} height={h} rx="3.5" fill={pressed || dark ? "url(#keyDark)" : "url(#keyLight)"} />
+    <rect
+      x="1.5" y="1.5" width={w - 3} height={h - 7} rx="2.5"
+      fill={pressed ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.16)"}
+    />
+    {w <= 52 && (
+      <>
+        <rect x={w / 2 - 6} y="7" width="12" height="2" rx="1" fill="rgba(92,78,58,0.38)" />
+        <rect x={w / 2 - 3} y="12" width="6" height="2" rx="1" fill="rgba(92,78,58,0.28)" />
+      </>
+    )}
+  </g>
+));
+
 const hiddenKeysForEnter = new Set([27, 39]);
 const visibleKeyIndices = keys
   .map((_, index) => index)
@@ -195,6 +224,8 @@ export function RetroComputer({
             floodOpacity="0.22"
           />
         </filter>
+
+        {keycapDefinitions}
 
         <filter id="screenImageCrt" x="-12%" y="-12%" width="124%" height="124%">
           <feTurbulence type="fractalNoise" baseFrequency="0.004 0.013" numOctaves="1" seed="11" result="noise" />
@@ -426,47 +457,8 @@ export function RetroComputer({
           {keys.map((key, index) => {
             if (hiddenKeysForEnter.has(index)) return null;
             const active = activeKeys.has(index);
-            const pressOffset = active ? 1.2 : 0;
-
             return (
-              <g key={index} filter="url(#keyShadow)">
-                <rect
-                  x={key.x}
-                  y={key.y + pressOffset}
-                  width={key.w}
-                  height={key.h ?? 24}
-                  rx="3.5"
-                  fill={active ? "url(#keyDark)" : key.dark ? "url(#keyDark)" : "url(#keyLight)"}
-                />
-                <rect
-                  x={key.x + 1.5}
-                  y={key.y + 1.5 + pressOffset}
-                  width={Math.max(2, key.w - 3)}
-                  height={Math.max(2, (key.h ?? 24) - 7)}
-                  rx="2.5"
-                  fill={active ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.16)"}
-                />
-                {key.w <= 52 ? (
-                  <>
-                    <rect
-                      x={key.x + key.w / 2 - 6}
-                      y={key.y + 7 + pressOffset}
-                      width="12"
-                      height="2"
-                      rx="1"
-                      fill="rgba(92,78,58,0.38)"
-                    />
-                    <rect
-                      x={key.x + key.w / 2 - 3}
-                      y={key.y + 12 + pressOffset}
-                      width="6"
-                      height="2"
-                      rx="1"
-                      fill="rgba(92,78,58,0.28)"
-                    />
-                  </>
-                ) : null}
-              </g>
+              <use key={index} href={`#${keycapId(key, active)}`} x={key.x} y={key.y + (active ? 1.2 : 0)} />
             );
           })}
 

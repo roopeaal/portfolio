@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 import { useEffect, useLayoutEffect, useId, useRef, type KeyboardEvent, type ReactNode, useCallback, useState } from "react";
 import type { PanelSidebarItem } from "@/components/portfolio-panel-content";
 

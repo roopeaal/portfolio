@@ -22,11 +22,24 @@ async function checkInitialLayout(width, height) {
   });
   await page.goto(root.href, { waitUntil: "commit" });
   await page.locator("#phone-time").waitFor();
+  // A text node can already be visible while the render-blocking CSS is loading.
+  await page.waitForFunction(() => {
+    const sheets = document.querySelectorAll('link[rel="stylesheet"]');
+    return sheets.length > 0 && [...sheets].every((link) => link.sheet);
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const initial = await boxes();
   release();
   await page.waitForLoadState("load");
   await page.waitForSelector("[data-node][data-mobile]");
   const hydrated = await boxes();
+  // Check that shared SVG parts (keys and ports) resolve to visible shapes.
+  const shapes = page.locator("button[data-device] svg use");
+  assert.ok(await shapes.count() > 0);
+  assert.ok(await shapes.evaluateAll((elements) => elements.every((el) => {
+    const { width, height } = el.getBoundingClientRect();
+    return width > 0 && height > 0 && document.getElementById(el.href.baseVal.slice(1));
+  })));
   assert.equal(initial.length, 16);
   assert.equal(hydrated.length, initial.length);
   assert.ok(initial.every((v, i) => Math.abs(v - hydrated[i]) < 0.1), `Device moved at ${width} × ${height}`);
@@ -75,8 +88,8 @@ try {
     await opener.press("Enter");
     await dialog.locator('a[href="/cv.pdf"]').waitFor();
     await control("Awards Cabinet").click();
-    await dialog.locator('a[href$=".pdf"]').first().waitFor();
-    assert.equal(await dialog.locator('a[href$=".pdf"]').count(), 9);
+    await dialog.locator("#awards-cabinet-title").waitFor();
+    assert.equal(await dialog.locator('a[href^="/certifications/certificates/"][href$=".pdf"]').count(), 9);
     await control("Tech Stack").click();
     await dialog.locator("#techstack-title").waitFor();
     assert.equal(await dialog.locator("canvas").count(), 0);
