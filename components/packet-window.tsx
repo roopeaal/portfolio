@@ -2,6 +2,7 @@
 
 import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 import { useEffect, useLayoutEffect, useId, useRef, type KeyboardEvent, type ReactNode, useCallback, useState } from "react";
+import { useHorizontalScroll } from "@/hooks/use-horizontal-scroll";
 import type { PanelSidebarItem } from "@/components/portfolio-panel-content";
 
 type PacketPanelType = "home" | "about" | "projects" | "contact";
@@ -34,6 +35,83 @@ const FOCUSABLE_SELECTOR = [
   "textarea:not([disabled])",
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
+
+function ProjectNavigation({ activeId, children }: { activeId?: string; children: ReactNode }) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+  useHorizontalScroll(rowRef);
+
+  const updateEdges = useCallback(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    setAtStart(row.scrollLeft <= 1);
+    setAtEnd(row.scrollLeft + row.clientWidth >= row.scrollWidth - 1);
+  }, []);
+
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const revealSelection = () => {
+      const current = row.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!current || !row.clientWidth) return;
+      const left = current.offsetLeft;
+      const right = left + current.offsetWidth;
+      if (left < row.scrollLeft) row.scrollLeft = left;
+      else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth;
+      updateEdges();
+    };
+    revealSelection();
+    const observer = new ResizeObserver(revealSelection);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [activeId, updateEdges]);
+
+  const scrollButton = (direction: -1 | 1) => (
+    <button
+      type="button"
+      aria-label={direction < 0 ? "Scroll projects left" : "Scroll projects right"}
+      disabled={direction < 0 ? atStart : atEnd}
+      className="grid w-7 shrink-0 cursor-pointer place-items-center rounded-[4px] border border-[#c8c8c8] bg-[#f7f7f7] text-[#374151] hover:bg-white focus-visible:outline-2 focus-visible:outline-[#4b74ff] disabled:cursor-default disabled:opacity-40 sm:w-8"
+      onClick={() => {
+        const row = rowRef.current;
+        if (!row) return;
+        // Start the next page with the first partly hidden project so that
+        // even long titles are readable without fine-tuning the scroll.
+        const items = Array.from(row.children) as HTMLElement[];
+        const next = direction > 0
+          ? items.find(item => item.offsetLeft + item.offsetWidth > row.scrollLeft + row.clientWidth + 1)
+          : items.reverse().find(item => item.offsetLeft < row.scrollLeft - 1);
+        if (!next) return;
+        row.scrollTo({
+          left: direction > 0 ? next.offsetLeft : next.offsetLeft + next.offsetWidth - row.clientWidth,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+      }}
+    >
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d={direction < 0 ? "M10 3 5 8l5 5" : "m6 3 5 5-5 5"} />
+      </svg>
+    </button>
+  );
+
+  return (
+    <nav aria-label="Project navigation" className="mb-2 flex min-w-0 shrink-0 gap-1 border border-[#cacaca] bg-[#efefef] p-1 lg:hidden">
+      {scrollButton(-1)}
+      <div
+        ref={rowRef}
+        onScroll={updateEdges}
+        style={{
+          maskImage: `linear-gradient(to right, transparent, black ${atStart ? "0px" : "9px"}, black calc(100% - ${atEnd ? "0px" : "9px"}), transparent)`,
+        }}
+        className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto overscroll-x-contain select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:focus-visible:ring-inset max-[360px]:[&>*]:px-1.5 max-[360px]:[&>*]:text-[11px]!"
+      >
+        {children}
+      </div>
+      {scrollButton(1)}
+    </nav>
+  );
+}
 
 export function PacketWindow({
   open,
@@ -278,7 +356,11 @@ export function PacketWindow({
               </div>
             ) : (
               <div className="flex h-[calc(100%-60px)] min-w-0 flex-col overflow-hidden bg-[#ededed] p-2 md:p-3 lg:flex-row xl:p-4">
-                {showMobileSidebar ? (
+                {type === "projects" ? (
+                  <ProjectNavigation activeId={sidebarItems.find(item => item.active)?.id}>
+                    {sidebarItems.map((item) => renderSidebarItem(item, "mobile"))}
+                  </ProjectNavigation>
+                ) : showMobileSidebar ? (
                   <div className="mb-2 flex max-w-full shrink-0 gap-1 overflow-x-auto border border-[#cacaca] bg-[#efefef] p-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
                     {sidebarItems.map((item) => renderSidebarItem(item, "mobile"))}
                   </div>

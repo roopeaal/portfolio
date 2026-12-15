@@ -3,6 +3,7 @@
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { useHorizontalScroll } from "@/hooks/use-horizontal-scroll";
 import { projects } from "@/content/projects";
 import { profile } from "@/content/profile";
 
@@ -449,6 +450,7 @@ function ProjectHorizontalMarqueeLane({
   onSelectProject,
 }: ProjectMarqueeLaneProps) {
   const laneRef = useRef<HTMLDivElement>(null);
+  useHorizontalScroll(laneRef);
   const segmentRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
   const resumeTimeoutRef = useRef<number | null>(null);
@@ -610,7 +612,7 @@ function ProjectHorizontalMarqueeLane({
   return (
     <div
       ref={laneRef}
-      className="project-marquee-lane h-full w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
+      className="project-marquee-lane h-full w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       data-paused={shouldPauseMotion ? "true" : "false"}
       onPointerDown={pauseForPointer}
       onPointerUp={resumeAfterPointer}

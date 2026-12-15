@@ -92,6 +92,53 @@ async function checkSpheres() {
   await page.close();
 }
 
+async function checkProjectMenu() {
+  const page = await browser.newPage({ viewport: { width: 820, height: 720 }, reducedMotion: "reduce" });
+  await page.goto(new URL("/?panel=projects", root).href);
+  const menu = page.getByRole("navigation", { name: "Project navigation" });
+  const control = name => menu.getByRole("button", { name, exact: true });
+  const row = control("Overview").locator("..");
+  await row.waitFor();
+  const box = await row.boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const handle = await row.elementHandle();
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, 150);
+  await page.waitForFunction(row => row.scrollLeft > 100, handle);
+  const before = await row.evaluate(row => row.scrollLeft);
+  await page.mouse.down();
+  await page.mouse.move(x - 64, y, { steps: 6 });
+  await page.mouse.up();
+  assert.ok(await row.evaluate(row => row.scrollLeft) > before + 50);
+  assert.equal(new URL(page.url()).search, "?panel=projects");
+  await page.mouse.wheel(0, -500);
+  await page.waitForFunction(row => row.scrollLeft === 0, handle);
+
+  // The arrows must expose every complete title, including at the narrowest size.
+  await page.setViewportSize({ width: 320, height: 568 });
+  const next = control("Scroll projects right");
+  const previous = control("Scroll projects left");
+  const visible = new Set();
+  const count = await row.getByRole("button").count();
+  for (let i = 0; i < count; i++) {
+    const labels = await row.evaluate(row => Array.from(row.children)
+      .filter(el => el.offsetLeft >= row.scrollLeft - 1 &&
+        el.offsetLeft + el.offsetWidth <= row.scrollLeft + row.clientWidth + 1)
+      .map(el => el.textContent));
+    labels.forEach(label => visible.add(label));
+    if (await row.evaluate(row => row.scrollLeft + row.clientWidth >= row.scrollWidth - 1)) break;
+    const start = await row.evaluate(row => row.scrollLeft);
+    await next.click();
+    await page.waitForFunction(([row, start]) => row.scrollLeft > start, [handle, start]);
+  }
+  assert.equal(visible.size, count);
+  await page.waitForFunction(button => button.disabled, await next.elementHandle());
+  await previous.click();
+  await page.waitForFunction(row => row.scrollLeft + row.clientWidth < row.scrollWidth - 1, handle);
+  await page.close();
+}
+
 async function checkProjectScrolling() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 840 }, reducedMotion: "no-preference" });
   await page.goto(new URL("/?panel=projects", root).href);
@@ -140,6 +187,8 @@ try {
     await checkInitialLayout(width, height);
   }
   console.log("Mobile device positions stable before and after hydration");
+  await checkProjectMenu();
+  console.log("Narrow project menu wheel, drag and arrow controls passed");
   await checkProjectScrolling();
   console.log("Desktop project animation, wheel, drag and repeated links passed");
   await checkSpheres();
@@ -268,6 +317,14 @@ try {
     for (const href of hrefs) {
       await page.goto(href);
       await dialog.locator("article h2").waitFor();
+      if (width < 1024) {
+        const selected = dialog.locator('nav [aria-current="true"]');
+        assert.ok(await selected.evaluate(item => {
+          const row = item.parentElement;
+          return item.offsetLeft >= row.scrollLeft - 1 &&
+            item.offsetLeft + item.offsetWidth <= row.scrollLeft + row.clientWidth + 1;
+        }), "Direct links must reveal the active project");
+      }
       await control("Overview").click();
       await cards.first().waitFor();
       assert.equal(new URL(page.url()).searchParams.has("project"), false);
