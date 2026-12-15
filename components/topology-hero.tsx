@@ -27,6 +27,7 @@ import {
   getProjectHref,
   type PanelSidebarItem,
 } from "@/components/portfolio-panel-content";
+import { PHONE_MONTHS, PHONE_WEEKDAYS } from "@/content/phone-calendar";
 import { profile } from "@/content/profile";
 import { projects } from "@/content/projects";
 import { usePortfolioPanelState } from "@/hooks/use-portfolio-panel-state";
@@ -3661,7 +3662,7 @@ const SmartphoneIllustration = memo(function SmartphoneIllustration({
                     </svg>
                   </div>
                   <div id="phone-time" suppressHydrationWarning className="text-[27px] font-medium tracking-[-0.06em] text-white">{lockscreenTime}</div>
-                  <div className="mt-[1px] text-[6px] font-medium tracking-[0.03em] text-white/88">{lockscreenDate}</div>
+                  <div id="phone-date" suppressHydrationWarning className="mt-[1px] text-[6px] font-medium tracking-[0.03em] text-white/88">{lockscreenDate}</div>
                 </div>
                 <div className="absolute inset-x-0 bottom-[11px] flex justify-center">
                   <div className="h-[2.5px] w-[26px] rounded-full bg-white/72" style={{ opacity: 0.5 + idleGlow * 0.35 }} />
@@ -3687,13 +3688,6 @@ const SmartphoneIllustration = memo(function SmartphoneIllustration({
 function formatClock(value: Date) {
   return value.toTimeString().slice(0, 8).replaceAll(":", ".");
 }
-
-// The illustrated lock screen always uses the same US English date format.
-const PHONE_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const PHONE_MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
 
 function formatPhoneDate(value: Date) {
   return `${PHONE_WEEKDAYS[value.getDay()]}, ${PHONE_MONTHS[value.getMonth()]} ${value.getDate()}`;

@@ -7,7 +7,10 @@ const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
 // Compare the static export with the interactive grid, including a short
 // landscape screen. Hold only external JS so first paint is deterministic.
 async function checkInitialLayout(width, height) {
-  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+  const page = await browser.newPage({
+    viewport: { width, height }, reducedMotion: "reduce", timezoneId: "Europe/Helsinki",
+  });
+  await page.clock.setFixedTime(new Date("2026-01-01T22:15:00Z"));
   const boxes = () => page.locator("button[data-device]").evaluateAll((buttons) =>
     buttons.flatMap((button) => {
       const { x, y, width, height } = button.getBoundingClientRect();
@@ -28,11 +31,17 @@ async function checkInitialLayout(width, height) {
     return sheets.length > 0 && [...sheets].every((link) => link.sheet);
   });
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const checkClock = async () => {
+    assert.equal(await page.locator("#phone-time").textContent(), "00.15");
+    assert.equal(await page.locator("#phone-date").textContent(), "Friday, January 2");
+  };
+  await checkClock();
   const initial = await boxes();
   release();
   await page.waitForLoadState("load");
   await page.waitForSelector("[data-node][data-mobile]");
   const hydrated = await boxes();
+  await checkClock();
   // Check that shared SVG parts (keys and ports) resolve to visible shapes.
   const shapes = page.locator("button[data-device] svg use");
   assert.ok(await shapes.count() > 0);
