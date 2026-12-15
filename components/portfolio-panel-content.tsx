@@ -50,7 +50,7 @@ function useMediaQuery(query: string) {
 
 export function LinkedInPreview() {
   return (
-    <div className="h-full overflow-y-auto bg-[#f3f2ef] p-3 sm:p-4">
+    <div className="linkedin-profile h-full overflow-y-auto bg-[#f3f2ef] p-3 sm:p-4">
       <article className="group relative mx-auto max-w-[800px] overflow-hidden rounded-xl border border-[#d6d5d2] bg-white text-[#191919]">
         <Image src={profile.coverSrc} width={1400} height={349} alt="" className="block h-auto w-full" />
         <div className="px-4 pb-5 sm:px-6">
@@ -143,7 +143,7 @@ export function AboutPanelContent({
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden text-[#d5deea]"
+      className="about-profile relative h-full w-full overflow-hidden text-[#d5deea]"
       style={{
         backgroundColor: "#1a2230",
       }}
@@ -308,7 +308,7 @@ const PROJECT_CARD_MEDIA: Record<
   },
 };
 
-export const PROJECTS_OVERVIEW_HREF = "/?panel=projects";
+export const PROJECTS_OVERVIEW_HREF = "?panel=projects";
 
 const PROJECT_HERO_ACTIONS: Record<string, { href: string; label: string }> = {
   keepitgreen: {
@@ -409,10 +409,10 @@ function ProjectMarqueeCard({
             </div>
           )}
           {size === "overview" ? (
-            <div className="pointer-events-none absolute bottom-2 left-2 z-[2] flex max-w-[calc(100%-1rem)] translate-y-0 items-center gap-2 rounded-[11px] border border-[#79c271] bg-[#edf8df]/96 px-3 py-2 opacity-100 shadow-[0_8px_18px_rgba(58,125,46,0.18)] transition duration-200 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-visible:translate-y-0 md:group-focus-visible:opacity-100">
+            <div className="project-label pointer-events-none absolute bottom-2 left-2 z-[2] flex max-w-[calc(100%-1rem)] translate-y-0 items-center gap-2 rounded-[11px] border border-[#79c271] bg-[#edf8df]/96 px-3 py-2 opacity-100 shadow-[0_8px_18px_rgba(58,125,46,0.18)] transition duration-200 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-visible:translate-y-0 md:group-focus-visible:opacity-100">
               <span className="h-7 w-1 shrink-0 rounded-full bg-[#58b94f]" />
               <span className="min-w-0 text-[#163f81]">
-                <span className="block text-[8px] font-semibold uppercase tracking-[0.2em] text-[#29528f]">Project</span>
+                <span className="block text-[8px] font-semibold uppercase tracking-[0.2em] text-[#29528f]">Project</span>{" "}
                 <span className="block truncate text-[12px] font-semibold leading-tight">{project.shortTitle ?? project.title}</span>
               </span>
             </div>
@@ -979,7 +979,7 @@ export function ProjectsPanelContent({
   const projectChipClass = "rounded-full border border-[#b7d79b] bg-[#f8fff0] px-3 py-1.5 text-[12px] font-medium text-[#244a73]";
 
   return (
-    <div className="h-full w-full overflow-x-hidden overflow-y-auto bg-[#f5faed] text-[#1f334a]">
+    <div className="project-detail h-full w-full overflow-x-hidden overflow-y-auto bg-[#f5faed] text-[#1f334a]">
       <article className="mx-auto w-full max-w-[min(920px,calc(100vw-1rem))] overflow-hidden px-5 py-6 md:px-8 md:py-8">
         <header>
           <h2 className="max-w-[calc(100vw-3.5rem)] break-words text-[clamp(1.45rem,7.8vw,3.45rem)] font-semibold leading-[0.98] tracking-[-0.028em] text-[#173b72] [overflow-wrap:anywhere] md:max-w-[820px] md:text-[clamp(2rem,4.2vw,3.45rem)]">

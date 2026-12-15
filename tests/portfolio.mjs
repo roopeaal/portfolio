@@ -4,8 +4,8 @@ import { chromium } from "playwright";
 const root = new URL(process.env.BASE_URL ?? "http://127.0.0.1:3000/");
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
 
-// The light preview is also the public homepage. Keep the saved comparison
-// links usable without exposing duplicate pages to search engines.
+// Compare the homepage, window tabs and About Me content independently.
+// Keep the saved previews usable without exposing them to search engines.
 async function checkHomeThemes() {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   const appearance = async (path) => {
@@ -21,21 +21,39 @@ async function checkHomeThemes() {
       return [rail.backgroundColor, rail.color, getComputedStyle(el.querySelector(".topology-wire")).stroke];
     });
     await page.getByRole("button", { name: /About Me/ }).press("Enter");
-    await page.getByRole("dialog").waitFor();
+    const dialog = page.getByRole("dialog");
+    const tab = dialog.locator('[aria-current="page"]');
+    const intro = dialog.getByText(/Greetings, Dear Reader/);
+    await tab.waitFor();
+    await intro.waitFor();
+    const projectLink = dialog.getByRole("link", { name: "Projects", exact: true });
+    assert.equal(await projectLink.evaluate(link => link.href), new URL("?panel=projects", url).href);
+    const tabColor = await tab.evaluate(el => getComputedStyle(el).backgroundColor);
+    const textColor = await intro.evaluate(el => getComputedStyle(el).color);
     await page.keyboard.press("Escape");
-    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await dialog.waitFor({ state: "hidden" });
     assert.equal(page.url(), url.href);
-    return palette;
+    return { palette, tabColor, textColor };
   };
 
   const home = await appearance("/");
+  const windows = await appearance("/studio/windows/");
   const light = await appearance("/studio/light/");
   const dark = await appearance("/studio/");
   const original = await appearance("/studio/original/");
-  assert.deepEqual(home, light);
-  assert.notDeepEqual(home, dark);
-  assert.notDeepEqual(home, original);
-  assert.notDeepEqual(dark, original);
+  assert.deepEqual(home.palette, windows.palette);
+  assert.deepEqual(home.palette, light.palette);
+  assert.notDeepEqual(home.palette, dark.palette);
+  assert.notDeepEqual(home.palette, original.palette);
+  assert.notDeepEqual(dark.palette, original.palette);
+  assert.equal(home.tabColor, windows.tabColor);
+  assert.notEqual(home.tabColor, light.tabColor);
+  assert.equal(light.tabColor, dark.tabColor);
+  assert.equal(light.tabColor, original.tabColor);
+  assert.notEqual(home.textColor, windows.textColor);
+  for (const classic of [light, dark, original]) {
+    assert.equal(classic.textColor, home.textColor);
+  }
   await page.close();
 }
 
@@ -223,7 +241,7 @@ try {
   }
   console.log("Mobile device positions stable before and after hydration");
   await checkHomeThemes();
-  console.log("Light homepage, preview links and indexing passed");
+  console.log("Homepage, window designs, preview links and indexing passed");
   await checkProjectMenu();
   console.log("Narrow project menu wheel, drag and arrow controls passed");
   await checkProjectScrolling();
@@ -332,7 +350,7 @@ try {
     ]) {
       await control(skill).press("Enter");
       assert.equal(await example.locator("h3").textContent(), skill);
-      assert.equal(await example.locator("a").getAttribute("href"), "/?panel=projects&project=" + slug);
+      assert.equal(await example.locator("a").evaluate(link => link.href), new URL("/?panel=projects&project=" + slug, root).href);
       await example.locator("a").click();
       const article = dialog.locator("article");
       await article.locator("h2").waitFor();

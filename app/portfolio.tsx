@@ -47,7 +47,7 @@ export function OriginalPortfolio() {
   );
 }
 
-// Only the surrounding styles vary between routes. All three use the same
+// Only the surrounding styles vary between routes. All versions use the same
 // server-rendered diagram, clock initialization and keyboard interactions.
 export function DarkPortfolio() {
   return (
@@ -57,9 +57,9 @@ export function DarkPortfolio() {
   );
 }
 
-export function LightPortfolio() {
+export function LightPortfolio({ windows }: { windows?: "mixed" | "light" }) {
   return (
-    <div className={light.light}>
+    <div className={light.light} data-windows={windows}>
       <DarkPortfolio />
     </div>
   );

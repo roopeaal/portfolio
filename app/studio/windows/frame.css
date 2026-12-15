@@ -1,0 +1,527 @@
+/* Shared frame for the homepage and the all-light preview. */
+:where([data-windows]) [role="dialog"][aria-modal="true"],
+:where([data-windows]) .pt-ui [inert][aria-hidden] {
+  --ink: #102b44;
+  --body: #314e69;
+  --sub: #47627b;
+  --edge: #c9dce6;
+  --rail: #fcfeff;
+  --mint: #006961;
+  --green: #00967a;
+  --current: #ddf6f1;
+  --ring: #8bcac1;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --pane: 0 3px 12px #194c6d09, 0 1px 2px #194c6d09;
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+:where([data-windows]) .window-backdrop {
+  background: #244c6630;
+  backdrop-filter: blur(3px);
+}
+:where([data-windows]) [role="dialog"][aria-modal="true"] {
+  font-family: var(--ui);
+  color: var(--ink);
+  background: var(--rail);
+  box-shadow:
+    0 20px 60px -14px #0f375b50,
+    0 0 0 1px #98b3c18c;
+  border-radius: 17px;
+  display: grid;
+  grid-template-rows: 62px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  --pad: clamp(12px, 1.3vw, 22px);
+  & :is(button, a, input, textarea):focus-visible {
+    outline: 2px solid #067c80;
+    outline-offset: -2px;
+    --tw-ring-color: transparent;
+  }
+  & button:not(:disabled) {
+    cursor: pointer;
+  }
+  & > .window-title {
+    grid-area: 1/1;
+    justify-content: start;
+    gap: 10px;
+    padding: 0 var(--pad);
+    height: auto;
+    color: var(--ink);
+    background: var(--rail);
+    border-color: var(--edge);
+    font-size: clamp(14px, 1.2vw, 17px);
+    letter-spacing: -0.025em;
+    font-weight: 645;
+    &::before {
+      content: "";
+      width: 30px;
+      height: 30px;
+      background: url("../mark.svg") center/contain no-repeat;
+      filter: invert(1) hue-rotate(197deg) brightness(1.16);
+    }
+  }
+  & [aria-label="Close window"],
+  & [aria-label="Close browser"] {
+    height: 34px;
+    width: 34px;
+    color: var(--body);
+    font: 400 22px/1 var(--ui);
+    background: #f0f6fa;
+    border-radius: 9px;
+    border: 1px solid var(--edge);
+    right: var(--pad);
+    &:hover {
+      background: #ffece7;
+      color: #9e3725;
+      border-color: #efb3a5;
+    }
+  }
+  & > .window-tabs {
+    grid-area: 1/1;
+    align-self: center;
+    justify-self: center;
+    align-items: center;
+    position: relative;
+    background: none;
+    border: 0;
+    height: 100%;
+    padding: 0;
+    gap: 6px;
+    & > * {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 clamp(10px, 1.05vw, 19px);
+      border: 1px solid transparent;
+      border-radius: 9px;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+      font-weight: 500;
+      color: var(--sub);
+      &::before {
+        content: "";
+        width: 17px;
+        height: 17px;
+        background: currentColor;
+        mask: var(--icon) center / contain no-repeat;
+      }
+      &[data-tab="about"] {
+        --icon: url("./icons/profile-line.svg");
+      }
+      &[data-tab="projects"] {
+        --icon: url("./icons/folder-line.svg");
+      }
+      &[data-tab="home"] {
+        --icon: url("./icons/linkedin-line.svg");
+      }
+      &[data-tab="contact"] {
+        --icon: url("./icons/mail-line.svg");
+      }
+    }
+    & a:hover {
+      background: #eef6fa;
+      color: var(--ink);
+    }
+    & [aria-current="page"] {
+      color: var(--mint);
+      background: var(--current);
+      border-color: var(--ring);
+      font-weight: 670;
+    }
+  }
+  & > .window-body {
+    grid-area: 2/1;
+    padding: var(--pad);
+    height: auto;
+    min-height: 0;
+    background: linear-gradient(122deg, #ecf4fb 0%, #e0eff6 52%, #e5f6f5);
+    & > :is(.window-content, .window-browser) {
+      border: 1px solid var(--edge);
+      background: var(--rail);
+      border-radius: 13px;
+      box-shadow: var(--pane);
+      min-width: 0;
+    }
+  }
+  /* Section navigation carries the cabling motif from the network. */
+  & > .window-body > .window-sidebar {
+    width: clamp(179px, 15.2vw, 225px);
+    position: relative;
+    margin-right: var(--pad);
+    border-radius: 13px;
+    border: 1px solid var(--edge);
+    background: linear-gradient(#fff 60%, #f2fafc);
+    padding: 10px;
+    box-shadow: var(--pane);
+    isolation: isolate;
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: url("./icons/link-map.svg") 50% 100%/100% auto no-repeat;
+      mask-image: linear-gradient(transparent 65%, black 97%);
+      pointer-events: none;
+    }
+    & > :first-child {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 0;
+      background: none;
+      padding: 10px 12px 16px;
+      text-align: left;
+      font: 600 11px/1.3 var(--mono);
+      letter-spacing: 0.14em;
+      color: #3b6176;
+      &::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 0 4px #11b4911c;
+      }
+    }
+    & > :last-child {
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    & button {
+      position: relative;
+      background-clip: padding-box;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      min-height: 40px;
+      padding: 8px 10px 8px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      letter-spacing: -0.008em;
+      font-weight: 500;
+      color: var(--body);
+      background: transparent;
+      &::before {
+        content: "";
+        flex: none;
+        width: 7px;
+        height: 7px;
+        border: 1.25px solid #83a1b7;
+        border-radius: 50%;
+      }
+      &:hover {
+        background: #edf5fa;
+        color: var(--ink);
+      }
+      &[aria-current="true"] {
+        color: var(--mint);
+        background: var(--current);
+        border-color: var(--ring);
+        font-weight: 610;
+        &::before {
+          background: var(--green);
+          border-color: var(--green);
+          box-shadow: 0 0 0 3px #11b49122;
+        }
+      }
+    }
+  }
+  & > .window-body > .window-menu {
+    background: #fafeff;
+    border-color: var(--edge);
+    border-radius: 10px;
+    box-shadow: var(--pane);
+    & button {
+      color: var(--body);
+      background: transparent;
+      border-radius: 6px;
+      border-color: transparent;
+      &:hover {
+        background: #edf6fa;
+      }
+      &[aria-current="true"] {
+        background: var(--current);
+        color: var(--mint);
+        border-color: var(--ring);
+        font-weight: 600;
+      }
+      &[aria-label] {
+        background: #edf5fa;
+        border-color: var(--edge);
+      }
+    }
+  }
+}
+@media (max-width: 1050px) {
+  :where([data-windows]) [role="dialog"][aria-modal="true"] > .window-tabs {
+    justify-self: end;
+    margin-right: 68px;
+  }
+}
+@media (max-width: 850px) {
+  :where([data-windows]) [role="dialog"][aria-modal="true"] {
+    grid-template-rows: 45px 43px minmax(0, 1fr);
+    --pad: 10px;
+    border-radius: 13px;
+    & > .window-title {
+      border-bottom: 0;
+      font-size: 15px;
+      gap: 7px;
+      &::before {
+        width: 24px;
+        height: 24px;
+      }
+    }
+    & [aria-label="Close window"] {
+      width: 31px;
+      height: 31px;
+      right: 9px;
+    }
+    & > .window-tabs {
+      grid-area: 2/1;
+      width: 100%;
+      margin: 0;
+      gap: 3px;
+      padding: 0 8px 7px;
+      border-bottom: 1px solid var(--edge);
+      & > * {
+        padding: 0 10px;
+        font-size: 13px;
+        height: 34px;
+        gap: 5px;
+      }
+    }
+    & > .window-body {
+      grid-area: 3/1;
+    }
+  }
+}
+@media (max-width: 530px) {
+  :where([data-windows]) [role="dialog"][aria-modal="true"] {
+    --pad: 7px;
+    & > .window-tabs {
+      justify-content: space-between;
+      gap: 1px;
+      padding-inline: var(--pad);
+      & > * {
+        flex: 1 0 auto;
+        padding: 0 3px;
+        letter-spacing: -0.02em;
+        font-size: clamp(11px, 3.3vw, 13.5px);
+        &::before {
+          display: none;
+        }
+      }
+    }
+    & > .window-body > div.window-menu button {
+      flex: 1 0 auto;
+      justify-content: center;
+      padding-inline: 4px;
+    }
+  }
+}
+@media (max-height: 500px) {
+  :where([data-windows]) [role="dialog"][aria-modal="true"] {
+    --pad: 5px;
+    grid-template-rows: 37px 33px minmax(0, 1fr);
+    & > .window-tabs {
+      padding-bottom: 3px;
+      & > * {
+        height: 28px;
+      }
+    }
+  }
+}
+@media (min-width: 851px) and (max-height: 500px) {
+  :where([data-windows]) [role="dialog"][aria-modal="true"] {
+    grid-template-rows: 44px minmax(0, 1fr);
+  }
+}
+/* The browser within the LinkedIn window */
+:where([data-windows]) [role="dialog"][aria-modal="true"] > .window-body > .window-browser {
+  display: flex;
+  flex-direction: column;
+  & > :first-child {
+    height: 38px;
+    flex: none;
+    color: var(--ink);
+    font-weight: 600;
+    gap: 8px;
+    background: #f7fbfd;
+    font-size: 14px;
+    &::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px #11b4911c;
+    }
+    & [aria-label="Close browser"] {
+      height: 25px;
+      width: 25px;
+      font-size: 17px;
+      border-radius: 6px;
+    }
+  }
+  & > :nth-child(2) {
+    background: #f7fbfd;
+    border-color: var(--edge);
+    color: var(--sub);
+    padding-top: 2px;
+    flex: none;
+    & > * {
+      border-radius: 7px;
+      border-color: var(--edge);
+      color: var(--sub);
+    }
+    & > span:not(:nth-child(3)),
+    & > button {
+      background: #edf5fa;
+    }
+    & > button:hover {
+      background: #fff;
+    }
+    & > a {
+      background: var(--current);
+      color: var(--mint);
+      font-weight: 600;
+      border-color: var(--ring);
+      &:hover {
+        background: #cdf3ec;
+      }
+    }
+    & > div {
+      background: #fff;
+      color: var(--body);
+      font-family: var(--mono);
+    }
+  }
+  & > :last-child {
+    flex: 1;
+    min-height: 0;
+  }
+}
+/* Miniature previews when resting the pointer on a device */
+:where([data-windows]) .pt-ui [inert][aria-hidden] > .device-preview {
+  border: 1px solid #b7d1dc;
+  background: var(--rail);
+  box-shadow: 0 12px 32px #143b592e;
+  & > :first-child {
+    font-family: var(--ui);
+    justify-content: flex-start;
+    gap: 8px;
+    background: var(--rail);
+    color: var(--ink);
+    font-weight: 600;
+    border-color: var(--edge);
+    &::before {
+      content: "";
+      width: 16px;
+      height: 16px;
+      background: url("../mark.svg") center/contain no-repeat;
+      filter: invert(1) hue-rotate(197deg) brightness(1.16);
+    }
+    & span {
+      background: #eef6fa;
+      border-radius: 5px;
+      border-color: var(--edge);
+      color: var(--sub);
+    }
+  }
+  & .aspect-video {
+    padding: 4px;
+    background: #e4f2f7;
+  }
+  & .aspect-video > div {
+    border-radius: 6px;
+  }
+}
+:where([data-windows]) .pt-ui [inert][aria-hidden] + .pointer-events-none.fixed {
+  color: #006961;
+  background: #e4fbf7;
+  border-color: #94cec9;
+  font-family: system-ui, sans-serif;
+}
+/* A short phone in landscape still needs room for at least one full project. */
+@media (max-height: 500px) and (min-width: 540px) and (max-width: 1023px) {
+  :where([data-windows]) [role="dialog"][aria-modal="true"] {
+    grid-template-rows: 43px minmax(0, 1fr);
+    & > .window-title {
+      font-size: 13px;
+      border-bottom: 1px solid var(--edge);
+    }
+    & > .window-tabs {
+      grid-area: 1/1;
+      justify-self: end;
+      width: auto;
+      margin-right: 44px;
+      padding: 0;
+      gap: 2px;
+      border: 0;
+      & > * {
+        padding: 0 6px;
+        font-size: 12px;
+        gap: 4px;
+        &::before {
+          display: none;
+        }
+      }
+    }
+    & > .window-body {
+      grid-area: 2/1;
+    }
+    & [data-project-gallery] > div > section:first-child {
+      padding: 10px 20px;
+    }
+    & [data-project-gallery] h2 {
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      gap: 0.22em;
+      flex-wrap: wrap;
+      line-height: 1.15;
+      &::before {
+        width: 53px;
+        height: 13px;
+        margin: 0 6px 0 0;
+      }
+    }
+    & [data-project-gallery] h2 span {
+      display: inline;
+    }
+  }
+}
+@media (max-width: 620px) and (max-height: 500px) and (min-width: 540px) {
+  :where([data-windows]) [role="dialog"][aria-modal="true"] > .window-title {
+    font-size: 12px;
+  }
+  :where([data-windows]) [role="dialog"][aria-modal="true"] > .window-tabs > * {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+}
+/* Keep the original reading type and high-contrast keyboard focus on dark surfaces. */
+:where([data-windows="mixed"]) [role="dialog"] .window-content {
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+[data-windows="mixed"] [role="dialog"][data-panel="about"] .window-content {
+  background: #101f2d;
+  border-color: #182c3f;
+  box-shadow: 0 3px 8px #0f375b1c;
+  & :is(button, a):focus-visible {
+    outline: 2px solid #ffdc80;
+    outline-offset: 2px;
+  }
+}

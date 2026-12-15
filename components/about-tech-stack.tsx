@@ -63,7 +63,7 @@ function Example({ skill, onSelectProject }: Props & { skill: Skill }) {
       </div>
       <p>{skill.example}</p>
       {project && (
-        <a href={"/?panel=projects&project=" + project.slug}
+        <a href={"?panel=projects&project=" + project.slug}
           onClick={event => {
             if (!onSelectProject || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();

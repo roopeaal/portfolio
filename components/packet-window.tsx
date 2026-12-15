@@ -21,10 +21,10 @@ interface PacketWindowProps {
 }
 
 const PANEL_NAV_ITEMS: Array<{ panel: PacketPanelType; label: string; href: string }> = [
-  { panel: "about", label: "About Me", href: "/?panel=about" },
-  { panel: "projects", label: "Projects", href: "/?panel=projects" },
-  { panel: "home", label: "LinkedIn", href: "/?panel=home" },
-  { panel: "contact", label: "Contact Me", href: "/?panel=contact" },
+  { panel: "about", label: "About Me", href: "?panel=about" },
+  { panel: "projects", label: "Projects", href: "?panel=projects" },
+  { panel: "home", label: "LinkedIn", href: "?panel=home" },
+  { panel: "contact", label: "Contact Me", href: "?panel=contact" },
 ];
 
 const FOCUSABLE_SELECTOR = [
@@ -96,7 +96,7 @@ function ProjectNavigation({ activeId, children }: { activeId?: string; children
   );
 
   return (
-    <nav aria-label="Project navigation" className="mb-2 flex min-w-0 shrink-0 gap-1 border border-[#cacaca] bg-[#efefef] p-1 lg:hidden">
+    <nav aria-label="Project navigation" className="window-menu mb-2 flex min-w-0 shrink-0 gap-1 border border-[#cacaca] bg-[#efefef] p-1 lg:hidden">
       {scrollButton(-1)}
       <div
         ref={rowRef}
@@ -247,7 +247,7 @@ export function PacketWindow({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={overlayTransition}
-            className="fixed inset-0 z-[500] bg-black/18 backdrop-blur-[1px] max-sm:backdrop-blur-none"
+            className="window-backdrop fixed inset-0 z-[500] bg-black/18 backdrop-blur-[1px] max-sm:backdrop-blur-none"
             onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleHardClose(); }}
             aria-hidden="true"
           />
@@ -260,13 +260,14 @@ export function PacketWindow({
             transition={windowTransition}
             className="fixed inset-x-2 top-2 z-[510] mx-auto h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] overflow-hidden rounded-[10px] bg-[#efefef] shadow-[0_26px_90px_rgba(15,23,42,0.26)] focus:outline-none sm:inset-x-[1.2vw] sm:top-[1.2vh] sm:h-[calc(100dvh-2.4vh)] sm:w-[min(1520px,97.6vw)]"
             role="dialog"
+            data-panel={type}
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
             onKeyDown={handleKeyDown}
           >
-            <div className="relative flex h-[30px] items-center justify-center border-b border-[#d0d0d0] bg-[linear-gradient(180deg,#f7f7f7_0%,#ececec_100%)] px-4 text-[13px] font-medium text-[#686868]">
+            <div className="window-title relative flex h-[30px] items-center justify-center border-b border-[#d0d0d0] bg-[linear-gradient(180deg,#f7f7f7_0%,#ececec_100%)] px-4 text-[13px] font-medium text-[#686868]">
               <h2 id={titleId}>{title}</h2>
               <button
                 type="button"
@@ -278,7 +279,7 @@ export function PacketWindow({
               </button>
             </div>
 
-            <div className="flex h-[30px] items-end justify-start gap-0 overflow-x-auto min-[380px]:gap-1 border-b border-[#d6d6d6] bg-[#f4f4f4] px-1 pt-1 text-[11px] min-[380px]:px-3 min-[380px]:text-[12px] [scrollbar-width:none] sm:justify-center [&::-webkit-scrollbar]:hidden">
+            <div className="window-tabs flex h-[30px] items-end justify-start gap-0 overflow-x-auto min-[380px]:gap-1 border-b border-[#d6d6d6] bg-[#f4f4f4] px-1 pt-1 text-[11px] min-[380px]:px-3 min-[380px]:text-[12px] [scrollbar-width:none] sm:justify-center [&::-webkit-scrollbar]:hidden">
               {PANEL_NAV_ITEMS.map((item) => {
                 const isActive = item.panel === type;
 
@@ -286,6 +287,7 @@ export function PacketWindow({
                   return (
                     <span
                       key={item.panel}
+                      data-tab={item.panel}
                       aria-current="page"
                       className="shrink-0 whitespace-nowrap rounded-t-[2px] border border-b-0 border-[#c8c8c8] bg-[#f9f9f9] px-1.5 py-[5px] min-[380px]:px-3 font-medium text-[#4a4a4a]"
                     >
@@ -297,6 +299,7 @@ export function PacketWindow({
                 return (
                   <a
                     key={item.panel}
+                    data-tab={item.panel}
                     href={item.href}
                     onClick={(event) => {
                       if (!onSelectPanel || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -312,8 +315,8 @@ export function PacketWindow({
             </div>
 
             {type === "home" ? (
-              <div className="flex h-[calc(100%-60px)] flex-col bg-[#ededed] p-2 sm:p-3">
-                <div className="flex-1 overflow-hidden border border-[#c6c6c6] bg-[#f4f4f4]">
+              <div className="window-body flex h-[calc(100%-60px)] flex-col bg-[#ededed] p-2 sm:p-3">
+                <div className="window-browser flex-1 overflow-hidden border border-[#c6c6c6] bg-[#f4f4f4]">
                   <div className="flex h-[36px] items-center bg-[#0d16ff] px-3 text-[16px] text-white">
                     <span>Web Browser</span>
                     <button
@@ -355,19 +358,19 @@ export function PacketWindow({
                 </div>
               </div>
             ) : (
-              <div className="flex h-[calc(100%-60px)] min-w-0 flex-col overflow-hidden bg-[#ededed] p-2 md:p-3 lg:flex-row xl:p-4">
+              <div className="window-body flex h-[calc(100%-60px)] min-w-0 flex-col overflow-hidden bg-[#ededed] p-2 md:p-3 lg:flex-row xl:p-4">
                 {type === "projects" ? (
                   <ProjectNavigation activeId={sidebarItems.find(item => item.active)?.id}>
                     {sidebarItems.map((item) => renderSidebarItem(item, "mobile"))}
                   </ProjectNavigation>
                 ) : showMobileSidebar ? (
-                  <div className="mb-2 flex max-w-full shrink-0 gap-1 overflow-x-auto border border-[#cacaca] bg-[#efefef] p-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
+                  <div className="window-menu mb-2 flex max-w-full shrink-0 gap-1 overflow-x-auto border border-[#cacaca] bg-[#efefef] p-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
                     {sidebarItems.map((item) => renderSidebarItem(item, "mobile"))}
                   </div>
                 ) : null}
 
                 <div
-                  className="mr-3 hidden w-[clamp(150px,13vw,174px)] shrink-0 overflow-y-auto border border-[#a8a8a8] bg-[#efefef] lg:block"
+                  className="window-sidebar mr-3 hidden w-[clamp(150px,13vw,174px)] shrink-0 overflow-y-auto border border-[#a8a8a8] bg-[#efefef] lg:block"
                 >
                   <div className="border-b border-[#b4b4b4] bg-[#f2f2f2] px-3 py-2 text-center text-[12px] font-semibold tracking-wide text-[#666666]">
                     {sidebarTitle}
@@ -377,7 +380,7 @@ export function PacketWindow({
                   </div>
                 </div>
 
-                <div className="min-h-0 min-w-0 flex-1 overflow-hidden border border-[#c5c5c5] bg-[#f4f4f4]">
+                <div className="window-content min-h-0 min-w-0 flex-1 overflow-hidden border border-[#c5c5c5] bg-[#f4f4f4]">
                   {children}
                 </div>
               </div>

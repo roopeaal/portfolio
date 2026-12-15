@@ -1,0 +1,538 @@
+/* Only the fully light preview replaces each panel’s original palette. */
+:where([data-windows="light"]) [role="dialog"][aria-modal="true"],
+:where([data-windows="light"]) .pt-ui [inert][aria-hidden] {
+  --paper:
+    radial-gradient(ellipse at 82% 9%, #c6f2ec80, transparent 58%),
+    radial-gradient(ellipse at 5% 90%, #d1e6ff93, transparent 55%), #f5faff;
+  --dots: radial-gradient(circle, #3c7b9b29 0.85px, transparent 1.15px) center / 24px 24px;
+  --waves: url("../contours.svg") center / 100% 100% no-repeat;
+}
+/* About Me — preserve the portrait and book type, switch the paper palette. */
+:where([data-windows="light"]) :is([role="dialog"], .pt-ui [inert]) .about-profile {
+  color: var(--ink);
+  background: var(--paper) !important;
+  & > div[aria-hidden] {
+    background: var(--dots) !important;
+    mask-image: linear-gradient(to bottom, #0008, transparent 30%, transparent 65%, #0007);
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #25778d99;
+    mask: var(--waves);
+    pointer-events: none;
+  }
+  & header p {
+    font: 600 clamp(10px, 1vw, 13px) / 1.55 var(--mono) !important;
+    letter-spacing: 0.13em;
+    color: var(--mint);
+  }
+  & header > div {
+    max-width: 740px;
+    margin: 12px auto 0;
+  }
+  & header > div > span {
+    color: #967338;
+  }
+  & header > div > div {
+    background: linear-gradient(90deg, transparent, #87b6bd);
+  }
+  & header > div > div:last-child {
+    transform: rotate(180deg);
+  }
+  & section {
+    font-size: clamp(15px, 1.21vw, 19px);
+    line-height: 1.75;
+    color: #213e56;
+    text-shadow: none !important;
+    text-wrap: pretty;
+    padding-inline: 0;
+  }
+  & figure > div {
+    height: clamp(240px, 43dvh, 466px);
+    max-width: 96%;
+    overflow: visible;
+  }
+  & figure img {
+    filter: drop-shadow(0 10px 10px #0f395235);
+  }
+  & figcaption {
+    color: var(--ink);
+    text-shadow: none !important;
+    margin-top: 18px;
+  }
+  & figcaption > span:first-child {
+    color: var(--ink);
+    font-size: 26px;
+  }
+  & figcaption > span:nth-child(2) {
+    color: var(--sub);
+    font-size: 17px;
+  }
+  & figcaption > div {
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+  }
+  & figcaption :is(a, button) {
+    background: white;
+    border: 1px solid #b5cfd8;
+    color: var(--ink);
+    border-radius: 8px;
+    font: 585 13px/1.35 var(--ui) !important;
+    padding: 10px 14px;
+    box-shadow: 0 2px 3px #15395b09;
+    &:hover {
+      background: #e8f7f6;
+    }
+  }
+  & figcaption a {
+    color: white;
+    background: #00756b;
+    border-color: #00756b;
+    &:hover {
+      background: #005e58;
+    }
+  }
+}
+@media (max-width: 1023px) {
+  :where([data-windows="light"]) :is([role="dialog"], .pt-ui [inert]) .about-profile {
+    & header p {
+      font-size: clamp(9px, 2.4vw, 12px) !important;
+      letter-spacing: 0.07em;
+    }
+    & header > div {
+      margin-top: 5px;
+    }
+    & figure > div {
+      height: clamp(138px, 25dvh, 290px);
+    }
+    & figcaption {
+      margin-top: 12px;
+    }
+    & figcaption > div {
+      margin-top: 3px;
+    }
+    & figcaption :is(a, button) {
+      padding: 9px 10px;
+      font-size: 12px !important;
+    }
+    & section {
+      font-size: 16px;
+      line-height: 1.66;
+      margin-inline: auto;
+      max-width: 55ch;
+    }
+  }
+}
+/* Projects — style the cards only, keep the lane and scrolling geometry. */
+:where([data-windows="light"]) :is([role="dialog"], .pt-ui [inert]) [data-project-gallery] {
+  background: var(--dots), var(--paper);
+  & > div > section:first-child {
+    position: relative;
+    isolation: isolate;
+  }
+  & > div > section:first-child::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background: #258f9e;
+    mask: var(--waves);
+  }
+  & h2 {
+    color: var(--ink);
+    font-size: clamp(40px, 4.35vw, 76px);
+    line-height: 1.02;
+    letter-spacing: -0.061em;
+    font-weight: 690;
+    & > span:last-child {
+      color: var(--mint);
+    }
+    &::before {
+      content: "";
+      display: block;
+      width: 85px;
+      height: 20px;
+      margin-bottom: 22px;
+      background: url("./icons/wire.svg") left center / contain no-repeat;
+    }
+  }
+  & a article {
+    border: 1px solid #adcad8;
+    border-radius: 14px;
+    background: white;
+    &:hover {
+      border-color: var(--green);
+      box-shadow: 0 0 0 2px #00796a48;
+    }
+  }
+  & .project-label {
+    background: #fbfeffed;
+    border-color: #cfe4e9;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px #0c2e5014;
+    & > span:first-child {
+      background: var(--green);
+    }
+    & > span:nth-child(2) {
+      color: var(--ink);
+    }
+    & > span:nth-child(2) > span:first-child {
+      color: var(--mint);
+    }
+  }
+}
+@media (max-width: 1023px) {
+  :where([data-windows="light"]) [role="dialog"] [data-project-gallery] h2 {
+    font-size: clamp(35px, 8.5vw, 53px);
+    &::before {
+      width: 63px;
+      height: 15px;
+      margin-bottom: 13px;
+    }
+  }
+}
+/* Case studies */
+:where([data-windows="light"]) [role="dialog"] .project-detail {
+  background: linear-gradient(155deg, #e9f8f6 0, #f8fbff 360px, #fff 800px);
+  & h2 {
+    color: var(--ink);
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+  }
+  & h3 {
+    color: var(--mint);
+    font-family: var(--mono);
+    letter-spacing: 0.12em;
+  }
+  & section,
+  & figure {
+    border-color: var(--edge);
+  }
+  & li span.h-1\.5 {
+    background: var(--green);
+  }
+  & span.rounded-full {
+    background: #edf5fa;
+    color: var(--body);
+    border-color: var(--edge);
+    border-radius: 6px;
+  }
+  & header a,
+  & section a.rounded-full {
+    background: #fff;
+    color: var(--mint);
+    border: 1px solid var(--ring);
+    border-radius: 8px;
+    &:hover {
+      background: var(--current);
+    }
+  }
+  & header a:first-child {
+    color: white;
+    background: #00756b;
+    border-color: #00756b;
+    &:hover {
+      background: #005e58;
+    }
+  }
+}
+/* Contact */
+:where([data-windows="light"]) :is([role="dialog"], .pt-ui [inert]) .contact-page {
+  background: var(--dots), var(--paper);
+  color: var(--ink);
+  & .contact-page-intro {
+    padding-top: clamp(22px, 4vh, 53px) !important;
+    isolation: isolate;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: #337fa795;
+      mask: var(--waves);
+    }
+  }
+  & .contact-page-heading {
+    color: var(--ink);
+    font-size: clamp(32px, 3.8vw, 64px) !important;
+    line-height: 1.015 !important;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    text-shadow: none;
+    & > span:last-child {
+      color: var(--mint);
+    }
+    & > span:nth-child(2) {
+      column-gap: 0.22em;
+    }
+  }
+  & .contact-page-details {
+    color: var(--body);
+    font-weight: 500;
+    font-size: clamp(15px, 1.32vw, 20px) !important;
+    display: grid;
+    gap: 8px;
+    line-height: 1.4 !important;
+    margin-top: 22px !important;
+    & > * {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+    }
+    & > *::before {
+      content: "";
+      width: 17px;
+      height: 17px;
+      background: var(--mint);
+      mask: var(--icon) center / contain no-repeat;
+    }
+    & > :first-child {
+      --icon: url("./icons/phone-line.svg");
+    }
+    & > :nth-child(2) {
+      --icon: url("./icons/mail-line.svg");
+    }
+    & > :last-child {
+      --icon: url("./icons/pin-line.svg");
+    }
+    & a:hover {
+      color: var(--mint);
+      text-decoration: underline;
+    }
+  }
+  & .contact-page-art-frame {
+    background: none;
+    border: 0;
+    & img {
+      filter: drop-shadow(0 14px 12px #16375121);
+    }
+  }
+  & .contact-page-form-column {
+    padding-top: clamp(22px, 4vh, 53px);
+  }
+  & .contact-page-form-card {
+    border: 1px solid var(--edge);
+    background: #ffffffed;
+    box-shadow: 0 5px 16px #2b5b7512;
+    border-radius: 16px;
+    padding: clamp(18px, 2.6vw, 36px) !important;
+  }
+  & .contact-page-form-title {
+    color: var(--ink);
+    font-size: clamp(22px, 2vw, 32px) !important;
+    line-height: 1.2;
+    letter-spacing: -0.035em;
+  }
+  & .contact-page-form {
+    gap: 14px !important;
+    margin-top: 20px !important;
+  }
+  & :is(input, textarea) {
+    border-radius: 9px;
+    background: #f6fafc;
+    border: 1px solid #bdd2df;
+    color: var(--ink);
+    padding-inline: 15px;
+    font-size: 16px;
+    &::placeholder {
+      color: #556c82;
+    }
+    &:focus {
+      outline: 2px solid #128576;
+      outline-offset: -1px;
+      background: white;
+    }
+    &[aria-invalid="true"] {
+      border: 1px solid #bd4d41;
+      background: #fff7f5;
+    }
+  }
+  & .contact-page-submit button {
+    display: inline-flex;
+    gap: 14px;
+    align-items: center;
+    background: var(--mint);
+    color: white;
+    border-radius: 9px;
+    padding-inline: 24px;
+    &::after {
+      content: "";
+      display: inline-block;
+      width: 17px;
+      height: 17px;
+      background: currentColor;
+      mask: url("./icons/send-line.svg") center/contain no-repeat;
+    }
+    &:hover {
+      background: #025753;
+    }
+  }
+  & .contact-page-socials {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    align-items: center;
+    padding: 12px !important;
+  }
+  & .contact-page-social-link {
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    border: 1px solid var(--edge) !important;
+  }
+}
+@media (max-width: 1023px) {
+  :where([data-windows="light"]) [role="dialog"] .contact-page {
+    & .contact-page-art {
+      height: clamp(104px, 19vh, 200px);
+      margin-top: 5px;
+    }
+    & .contact-page-art-frame {
+      height: 100%;
+      margin: auto;
+    }
+    & .contact-page-heading {
+      font-size: clamp(28px, 7vw, 46px) !important;
+    }
+    & .contact-page-details {
+      margin-top: 14px !important;
+      gap: 5px;
+    }
+    & .contact-page-form-column {
+      padding: 9px clamp(10px, 3.25vw, 28px) 2px;
+    }
+    & .contact-page-form {
+      margin-top: 13px !important;
+      gap: 10px !important;
+    }
+    & .contact-page-input {
+      padding-block: 11px;
+    }
+    & .contact-page-message {
+      min-height: 110px;
+    }
+  }
+}
+@media (min-width: 1024px) {
+  :where([data-windows="light"]) [role="dialog"] .contact-page {
+    & .contact-page-layout {
+      min-height: 570px;
+    }
+    & .contact-page-form-column {
+      overflow: visible;
+    }
+    & .contact-page-form-card {
+      min-height: 450px;
+      overflow: visible;
+    }
+    & .contact-page-form-card:has([role="status"]) {
+      min-height: 500px;
+    }
+    & .contact-page-heading {
+      font-size: min(3.55vw, 6.1vh, 61px) !important;
+    }
+  }
+}
+:where([data-windows="light"]) :is([role="dialog"], .pt-ui [inert]) .linkedin-profile {
+  background: var(--dots), var(--paper);
+  & article {
+    border-color: var(--edge);
+    box-shadow: 0 9px 31px #163a5a12;
+    color: var(--ink);
+    border-radius: 16px;
+  }
+  & article p {
+    color: var(--body);
+  }
+  & article a {
+    border-radius: 9px;
+  }
+}
+/* Retain the interactive spheres and the illuminated shelves. */
+:where([data-windows="light"]) [role="dialog"] section[aria-labelledby="techstack-title"] {
+  background: var(--paper);
+  color: var(--ink);
+  --mint: #006961;
+  --line: #bbd4df;
+  & > div::before {
+    background-image: radial-gradient(circle, #4e879d38 0.9px, transparent 1.15px);
+    background-size: 24px 24px;
+  }
+  & :is(header, #skill-example) p {
+    color: var(--body);
+  }
+  & header button {
+    background: #fff;
+    border-radius: 9px;
+    color: var(--ink);
+    box-shadow: var(--pane);
+  }
+  & header button:hover {
+    background: var(--current);
+    border-color: var(--ring);
+  }
+  & div:has(> ul + canvas)::before {
+    border-color: #72bfbd78;
+    box-shadow:
+      inset 0 0 0 55px #86e3d40b,
+      inset 0 0 0 56px #78bcc341;
+  }
+  & div:has(> ul + canvas) li button {
+    box-shadow:
+      2px 6px 9px #0f375b28,
+      5px 16px 21px -9px #0b315044;
+  }
+  & ul:only-child button[aria-pressed="true"] {
+    background: var(--current);
+  }
+}
+:where([data-windows="light"]) [role="dialog"] section[aria-labelledby="awards-cabinet-title"] {
+  color: var(--ink);
+  --brass: #006961;
+  --rim: #89bebb;
+  background: var(--dots), var(--paper);
+  & h2 {
+    color: var(--ink);
+    text-shadow: none;
+  }
+  & header p,
+  & #certificate-detail p:not(:first-child) {
+    color: var(--body);
+  }
+  & #certificate-detail a:first-child {
+    background: #00756b;
+    border-radius: 8px;
+    color: #fff;
+  }
+  & #certificate-detail a:first-child:hover {
+    background: #005e58;
+  }
+  & #certificate-detail a:last-child:hover {
+    color: #004f49;
+  }
+  & #certificate-detail div:has(> img)::before {
+    opacity: 0.55;
+  }
+  & [role="group"] {
+    box-shadow: 0 13px 22px -6px #123e5d38;
+    border-radius: 12px;
+  }
+  & [role="group"] button:focus-visible {
+    outline-color: #ffe4ad;
+  }
+}
+:where([data-windows="light"]) [role="dialog"] [data-project-gallery] h2 {
+  letter-spacing: -0.052em;
+}
+@media (min-width: 1024px) and (max-width: 1260px) {
+  :where([data-windows="light"]) [role="dialog"] figure figcaption :is(a, button) {
+    padding-inline: 8px;
+    font-size: 12px !important;
+  }
+}

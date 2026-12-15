@@ -1,1 +1,5 @@
-export { LightPortfolio as default } from "../../portfolio";
+import { LightPortfolio } from "../../portfolio";
+
+export default function ClassicWindowsPage() {
+  return <LightPortfolio />;
+}

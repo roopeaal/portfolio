@@ -2,7 +2,16 @@
 
 [roopeaaltonen.fi](https://roopeaaltonen.fi/) is a static Next.js App Router site. A router, switch, PC and phone open four views within the same network diagram. Users can drag devices on desktop, tap them on mobile or open them with Enter or Space. Escape closes the active view. Without JavaScript, the home page provides the profile, projects, CV and contact links in plain HTML.
 
-The [home page](https://roopeaaltonen.fi/) and the [previous light preview link](https://roopeaaltonen.fi/studio/light/) share the light theme. The [dark version](https://roopeaaltonen.fi/studio/) and [original version](https://roopeaaltonen.fi/studio/original/) remain available for comparison. All four routes use `app/portfolio.tsx`. The studio layout keeps the alternate links out of the search index.
+The [home page](https://roopeaaltonen.fi/?panel=about) uses light tabs and retains each panel's original colors, including the dark backgrounds in About Me, Tech Stack and Awards Cabinet. The same content and interactions are available in four saved designs.
+
+| Version | Home page | Windows |
+| --- | --- | --- |
+| [Previous design](https://roopeaaltonen.fi/studio/light/?panel=about) | Light | Gray tabs, original panel colors |
+| [All light](https://roopeaaltonen.fi/studio/windows/?panel=about) | Light | Light tabs and content |
+| [Dark home](https://roopeaaltonen.fi/studio/) | Dark | Gray tabs, original panel colors |
+| [Original](https://roopeaaltonen.fi/studio/original/) | Original | Gray tabs, original panel colors |
+
+All routes share `app/portfolio.tsx`. The studio layout keeps the comparison pages out of the search index. The default and all-light routes load `app/studio/windows/frame.css`. Only the all-light preview imports `light-content.css`. Use query-relative panel links so that opening a project in another tab preserves the chosen design.
 
 ## Development
 

@@ -2706,7 +2706,7 @@ function DeviceHoverPreview({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-[12px] border border-[#b8b8b8] bg-[#dcdcdc] shadow-[0_24px_54px_rgba(15,23,42,0.22)] ring-1 ring-white/70">
+    <div className="device-preview overflow-hidden rounded-[12px] border border-[#b8b8b8] bg-[#dcdcdc] shadow-[0_24px_54px_rgba(15,23,42,0.22)] ring-1 ring-white/70">
       <div className="relative flex h-[30px] items-center justify-center border-b border-[#d0d0d0] bg-[linear-gradient(180deg,#f7f7f7_0%,#ececec_100%)] px-3 text-[11px] font-medium text-[#6e6e6e]">
         {title}
         <span className="absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-[3px] border border-[#d0d0d0] bg-[#f2f2f2] text-[13px] leading-none text-[#8d8d8d]">
