@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { projects } from "@/content/projects";
 import { profile } from "@/content/profile";
@@ -50,27 +49,32 @@ function useMediaQuery(query: string) {
 
 export function LinkedInPreview() {
   return (
-    <div className="h-full overflow-y-auto bg-[#f3f2ef] p-3 sm:p-6">
-      <a
-        href={profile.linkedin}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group mx-auto block max-w-[880px] overflow-hidden rounded-xl border border-[#d6d5d2] bg-white text-[#191919] focus-visible:outline-2 focus-visible:outline-[#0a66c2]"
-      >
-        <div className="relative h-[104px] overflow-hidden bg-[#07356a] sm:h-[165px]">
-          <Image src="/linkedin-banner.png" fill alt="" className="object-cover object-top scale-[1.65] origin-top" sizes="880px" />
-        </div>
-        <div className="relative px-5 pb-6 sm:px-8 sm:pb-9">
-          <div className="relative -mt-14 mb-3 size-28 overflow-hidden rounded-full border-4 border-white bg-white sm:-mt-20 sm:size-40">
-            <Image src={profile.portraitSrc} alt="" fill sizes="160px" className="scale-[1.17] origin-[50%_10%]" />
+    <div className="h-full overflow-y-auto bg-[#f3f2ef] p-3 sm:p-4">
+      <article className="group relative mx-auto max-w-[800px] overflow-hidden rounded-xl border border-[#d6d5d2] bg-white text-[#191919]">
+        <Image src={profile.coverSrc} width={1400} height={349} alt="" className="block h-auto w-full" />
+        <div className="px-4 pb-5 sm:px-6">
+          <div className="mb-2 flex items-end justify-between">
+            <Image
+              src={profile.portraitSrc}
+              alt=""
+              width={160}
+              height={160}
+              className="relative -mt-11 size-24 rounded-full border-4 border-white bg-white sm:-mt-[72px] sm:size-36"
+            />
+            <span className="size-9 sm:mb-5 sm:size-11"><LinkedInGlyph /></span>
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{profile.name}</h2>
-          <p className="mt-1 text-[17px] leading-6 sm:text-xl">{profile.headline} · IoT and Networks</p>
-          <p className="mt-1 text-sm text-[#525252]">{profile.location}</p>
-          <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#0a66c2] px-5 py-2 font-semibold text-white group-hover:bg-[#004182]">
+          <h2 className="text-2xl font-semibold leading-tight tracking-tight">{profile.name}</h2>
+          <p className="mt-1 text-balance text-[16px] leading-[1.35] sm:text-[17px]">{profile.headline}</p>
+          <p className="mt-2 text-sm text-[#525252]">{profile.linkedinLocation}</p>
+          <a
+            href={profile.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#0a66c2] px-5 py-2 font-semibold text-white after:absolute after:inset-0 group-hover:bg-[#004182] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a66c2]"
+          >
             View on LinkedIn <span aria-hidden="true">↗</span>
-          </span>
-          <div className="mt-7 grid gap-5 border-t border-[#e4e4e4] pt-5 sm:grid-cols-2">
+          </a>
+          <div className="mt-5 grid gap-4 border-t border-[#e4e4e4] pt-4 sm:grid-cols-[2fr_3fr]">
             <div>
               <h3 className="font-semibold">{profile.internship}</h3>
               <p className="mt-1 text-sm text-[#525252]">{profile.internshipDates}</p>
@@ -81,7 +85,7 @@ export function LinkedInPreview() {
             </div>
           </div>
         </div>
-      </a>
+      </article>
     </div>
   );
 }
@@ -97,8 +101,8 @@ export function AboutPanelContent({
   section?: "profile" | "direction" | "studies" | "reliability" | "stack" | "awards";
   preview?: boolean;
 }) {
-  const heroLineTop = `${profile.name} · ${profile.headline}`;
-  const heroLineBottom = "IoT and Networks · Helsinki Metropolitan Area";
+  const heroLineTop = "ROOPE AALTONEN IS AN ICT ENGINEERING STUDENT";
+  const heroLineBottom = "LIVING AND WORKING IN THE HELSINKI METROPOLITAN AREA";
   const portraitSrc = "/about-vintage-roope.png";
   const leftCopy = profile.aboutIntro;
   const rightCopy = profile.experience;
@@ -155,16 +159,11 @@ export function AboutPanelContent({
       />
 
       <div className="relative z-[1] h-full overflow-x-hidden overflow-y-auto">
-        <div className="flex min-h-full flex-col px-4 py-4 md:px-6 md:py-5 lg:min-h-[530px]">
+        <div className="flex min-h-full flex-col px-4 py-4 md:px-6 md:py-5 lg:min-h-[max(530px,100%)]">
           <header className="text-center">
             <p className="mx-auto max-w-[calc(100vw-3rem)] break-words text-[9px] font-semibold uppercase tracking-[0.2em] text-[#c6d1df] sm:max-w-full sm:text-[10px] sm:tracking-[0.28em] md:text-[11px] md:tracking-[0.34em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-              <span className="hidden sm:block">{heroLineTop}</span>
-              <span className="mt-1 hidden sm:block">{heroLineBottom}</span>
-              <span className="block sm:hidden">{profile.name} · {profile.location}</span>
-              <span className="mt-1 block text-balance sm:hidden">{profile.headline}</span>
-            </p>
-            <p className="mx-auto mt-3 max-w-[48ch] text-balance font-serif text-[clamp(18px,2.1vw,28px)] leading-tight text-[#ffe0a2]">
-              {profile.careerGoal}
+              <span className="block text-balance">{heroLineTop}</span>
+              <span className="mt-1 block text-balance">{heroLineBottom}</span>
             </p>
             <div className="mt-2 flex items-center gap-3">
               <div className="h-px flex-1 bg-[#72829b]/40" />
@@ -200,6 +199,12 @@ export function AboutPanelContent({
                   style={{ fontFamily: "'Apple Chancery', 'Snell Roundhand', 'URW Chancery L', 'Brush Script MT', cursive" }}
                 >
                   Roope Aaltonen
+                </span>
+                <span
+                  className="mt-0.5 block text-[16px] leading-[1.02] text-[#aebdd2]"
+                  style={{ fontFamily: "'Apple Chancery', 'Snell Roundhand', 'URW Chancery L', 'Brush Script MT', cursive" }}
+                >
+                  Student of Technology
                 </span>
                 <div className="flex flex-wrap items-baseline justify-center gap-x-5">
                   <a
@@ -453,7 +458,7 @@ function ProjectHorizontalMarqueeLane({
   const programmaticScrollUntilRef = useRef(0);
   const pointerActiveRef = useRef(false);
   const touchActiveRef = useRef(false);
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const clearResumeTimer = useCallback(() => {
     if (resumeTimeoutRef.current) {
@@ -650,302 +655,191 @@ function ProjectVerticalMarqueeLane({
 }: ProjectMarqueeLaneProps) {
   const laneRef = useRef<HTMLDivElement>(null);
   const segmentRef = useRef<HTMLDivElement>(null);
-  const isPausedRef = useRef(false);
-  const resumeTimeoutRef = useRef<number | null>(null);
-  const lastAutoScrollAtRef = useRef(0);
-  const lastUserScrollAtRef = useRef(0);
-  const programmaticScrollUntilRef = useRef(0);
-  const userInteractingRef = useRef(false);
-  const touchActiveRef = useRef(false);
-  const prefersReducedMotion = useReducedMotion();
-  const isHorizontal = direction === "left" || direction === "right";
-  const resumeDelayMs = isHorizontal ? 520 : 700;
-  const userScrollIdleMs = isHorizontal ? 420 : 560;
-
-  const clearResumeTimer = useCallback(() => {
-    if (resumeTimeoutRef.current) {
-      window.clearTimeout(resumeTimeoutRef.current);
-      resumeTimeoutRef.current = null;
-    }
-  }, []);
-
-  const scheduleResumeWhenIdle = useCallback(function scheduleResumeWhenIdle(delay = resumeDelayMs) {
-    clearResumeTimer();
-    resumeTimeoutRef.current = window.setTimeout(() => {
-      const now = performance.now();
-      const idleFor = now - lastUserScrollAtRef.current;
-
-      if (userInteractingRef.current || idleFor < userScrollIdleMs) {
-        scheduleResumeWhenIdle(Math.max(80, userScrollIdleMs - idleFor));
-        return;
-      }
-
-      isPausedRef.current = false;
-      resumeTimeoutRef.current = null;
-    }, delay);
-  }, [clearResumeTimer, resumeDelayMs, userScrollIdleMs]);
+  const [copies, setCopies] = useState(1);
+  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   useEffect(() => {
     const lane = laneRef.current;
     const segment = segmentRef.current;
-    if (!lane || !segment || items.length === 0) return;
+    if (!lane || !segment || !items.length) return;
 
-    let segmentSize = 0;
-    let initialized = false;
-    let rafId = 0;
-    let previousTime = 0;
-    const speedPxPerSecond = isHorizontal ? 34 : 20;
+    const speed = direction === "up" ? -20 : 20;
+    let height = 0;
+    let autoTop = 0;
+    let remainder = 0;
+    let pausedUntil = 0;
+    let frame = 0;
+    let lastTime = 0;
+    let keyboardFocus = false;
+    let pointer: { id: number; y: number; dragged: boolean } | null = null;
+    let suppressClick = false;
 
-    const markProgrammaticScroll = (durationMs = 160) => {
-      programmaticScrollUntilRef.current = performance.now() + durationMs;
+    const pause = () => {
+      pausedUntil = performance.now() + 700;
+      remainder = 0;
     };
 
-    const normalizeScrollPosition = () => {
-      if (segmentSize <= 0) return;
-      const min = segmentSize * 0.5;
-      const max = segmentSize * 1.5;
-      const wrapPosition = (value: number) => {
-        if (value >= min && value <= max) return value;
-        return min + ((((value - min) % segmentSize) + segmentSize) % segmentSize);
-      };
+    // Keep an identical run of cards above and below the visible area.
+    // Recentring by a whole run leaves each card at the same screen position.
+    const moveTo = (top: number) => {
+      const min = (copies - 0.5) * height;
+      if (height && !keyboardFocus && (top < min || top >= min + height)) {
+        top = min + ((top - min) % height + height) % height;
+      }
+      if (top !== lane.scrollTop) lane.scrollTop = top;
+      autoTop = lane.scrollTop;
+    };
 
-      if (isHorizontal) {
-        const next = wrapPosition(lane.scrollLeft);
-        if (Math.abs(next - lane.scrollLeft) > 0.5) {
-          markProgrammaticScroll();
-          lane.scrollLeft = next;
-        }
+    const measure = () => {
+      const next = segment.offsetHeight;
+      if (!next) return;
+      // A tall viewport can show more than one complete set at once.
+      const needed = Math.max(1, Math.ceil(lane.clientHeight / next - 0.5));
+      if (needed !== copies) {
+        setCopies(needed);
         return;
       }
-
-      const next = wrapPosition(lane.scrollTop);
-      if (Math.abs(next - lane.scrollTop) > 0.5) {
-        markProgrammaticScroll();
-        lane.scrollTop = next;
-      }
+      const progress = height ? (lane.scrollTop / height - copies) : 0;
+      height = next;
+      moveTo((copies + progress) * height);
     };
 
-    const setScrollPosition = (value: number, durationMs = 260) => {
-      markProgrammaticScroll(durationMs);
-      if (isHorizontal) {
-        lane.scrollLeft = value;
-      } else {
-        lane.scrollTop = value;
-      }
+    // On the heading or the gap, scroll both lanes. On a card, only move
+    // its own lane. Apply the delta before wrapping so a fast wheel event
+    // cannot get clipped at the end of the scroller or lost on a frame.
+    let wheelRemainder = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.shiftKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const target = event.target instanceof Element && event.target.closest("[data-project-lane]");
+      if (target && target !== lane) return;
+      keyboardFocus = false;
+      pause();
+      if (target && !event.cancelable) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? lane.clientHeight : 1;
+      wheelRemainder += event.deltaY * unit;
+      const pixels = Math.trunc(wheelRemainder);
+      wheelRemainder -= pixels;
+      moveTo(lane.scrollTop + pixels);
     };
 
-    const readScrollPosition = () => (isHorizontal ? lane.scrollLeft : lane.scrollTop);
+    const onScroll = () => {
+      if (lane.scrollTop === autoTop) return;
+      pause();
+      moveTo(lane.scrollTop);
+    };
 
-    const syncSegmentSize = () => {
-      const nextSegmentSize = isHorizontal ? segment.scrollWidth : segment.scrollHeight;
-      if (nextSegmentSize <= 0) return;
-
-      const previousSegmentSize = segmentSize;
-      const currentPosition = readScrollPosition();
-      const now = performance.now();
-      segmentSize = nextSegmentSize;
-
-      if (!initialized || previousSegmentSize <= 0) {
-        initialized = true;
-        lastAutoScrollAtRef.current = now;
-        previousTime = 0;
-        if (!userInteractingRef.current && now - lastUserScrollAtRef.current > userScrollIdleMs) {
-          isPausedRef.current = false;
+    const tick = (time: number) => {
+      const seconds = clampNumber(time - lastTime, 0, 50) / 1000;
+      lastTime = time;
+      if (height && !pointer && !keyboardFocus && time >= pausedUntil && !document.hidden) {
+        // scrollTop is rounded in several engines. Retain the fraction across
+        // frames so that 20 px/s still moves at 60, 120 and 144 Hz.
+        remainder += speed * seconds;
+        const pixels = Math.trunc(remainder);
+        if (pixels) {
+          remainder -= pixels;
+          moveTo(lane.scrollTop + pixels);
         }
-        setScrollPosition(segmentSize, 700);
-        return;
       }
-
-      const sizeDelta = nextSegmentSize - previousSegmentSize;
-      if (Math.abs(sizeDelta) > 0.5) {
-        // Images/fonts can finish after the panel opens. Keep the visible card
-        // position instead of snapping the lane back to the beginning.
-        setScrollPosition(currentPosition + sizeDelta, 260);
-        normalizeScrollPosition();
-      }
+      frame = requestAnimationFrame(tick);
     };
 
-    syncSegmentSize();
-    let resizeFrame = 0;
-    const observer = new ResizeObserver(() => {
-      if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
-      resizeFrame = window.requestAnimationFrame(() => {
-        resizeFrame = 0;
-        syncSegmentSize();
-      });
-    });
+    const onFocus = (event: FocusEvent) => {
+      keyboardFocus = event.target instanceof Element && event.target.matches(":focus-visible");
+    };
+    const onBlur = () => {
+      keyboardFocus = false;
+      pause();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      keyboardFocus = false;
+      suppressClick = false;
+      pointer = { id: event.pointerId, y: event.clientY, dragged: false };
+      pause();
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (!pointer || event.pointerId !== pointer.id || event.pointerType !== "mouse") return;
+      const distance = pointer.y - event.clientY;
+      if (!pointer.dragged && Math.abs(distance) < 5) return;
+      if (!pointer.dragged) {
+        lane.setPointerCapture(pointer.id);
+        pointer.dragged = true;
+        suppressClick = true;
+      }
+      pointer.y = event.clientY;
+      moveTo(lane.scrollTop + distance);
+    };
+    const release = (event: Event) => {
+      if (!pointer || ("pointerId" in event && event.pointerId !== pointer.id)) return;
+      pointer = null;
+      pause();
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!suppressClick || !event.detail) return;
+      event.preventDefault();
+      event.stopPropagation();
+      suppressClick = false;
+    };
+    const preventDrag = (event: DragEvent) => event.preventDefault();
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(lane);
     observer.observe(segment);
-
-    const handleScroll = () => {
-      const now = performance.now();
-      if (now < programmaticScrollUntilRef.current || now - lastAutoScrollAtRef.current < 90) {
-        normalizeScrollPosition();
-        return;
-      }
-
-      lastUserScrollAtRef.current = now;
-      isPausedRef.current = true;
-      if (!userInteractingRef.current) {
-        scheduleResumeWhenIdle(resumeDelayMs);
-      }
-      normalizeScrollPosition();
-    };
-    lane.addEventListener("scroll", handleScroll, { passive: true });
-
-    const loop = (time: number) => {
-      if (!previousTime) previousTime = time;
-      const deltaTime = Math.min((time - previousTime) / 1000, 0.05);
-      previousTime = time;
-
-      if (segmentSize > 0 && !isPausedRef.current && document.visibilityState === "visible") {
-        const delta =
-          (direction === "up" || direction === "left" ? -1 : 1) *
-          speedPxPerSecond *
-          deltaTime;
-        if (isHorizontal) {
-          markProgrammaticScroll();
-          lastAutoScrollAtRef.current = performance.now();
-          lane.scrollLeft += delta;
-        } else {
-          markProgrammaticScroll();
-          lastAutoScrollAtRef.current = performance.now();
-          lane.scrollTop += delta;
-        }
-        normalizeScrollPosition();
-      }
-
-      rafId = window.requestAnimationFrame(loop);
-    };
-
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    lane.addEventListener("scroll", onScroll, { passive: true, signal });
+    const gallery = lane.closest<HTMLElement>("[data-project-gallery]") ?? lane;
+    gallery.addEventListener("wheel", onWheel, { passive: false, signal });
+    lane.addEventListener("focusin", onFocus, { signal });
+    lane.addEventListener("focusout", onBlur, { signal });
+    lane.addEventListener("pointerdown", onPointerDown, { signal });
+    lane.addEventListener("pointermove", onPointerMove, { signal });
+    lane.addEventListener("dragstart", preventDrag, { signal });
+    lane.addEventListener("click", onClick, { capture: true, signal });
+    window.addEventListener("pointerup", release, { signal });
+    window.addEventListener("pointercancel", release, { signal });
+    window.addEventListener("blur", release, { signal });
     if (!prefersReducedMotion) {
-      rafId = window.requestAnimationFrame(loop);
+      lastTime = performance.now();
+      frame = requestAnimationFrame(tick);
     }
 
     return () => {
-      if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
-      if (rafId) window.cancelAnimationFrame(rafId);
-      lane.removeEventListener("scroll", handleScroll);
+      listeners.abort();
       observer.disconnect();
+      cancelAnimationFrame(frame);
     };
-  }, [direction, isHorizontal, items, prefersReducedMotion, resumeDelayMs, scheduleResumeWhenIdle, userScrollIdleMs]);
-
-  useEffect(() => {
-    return () => {
-      clearResumeTimer();
-    };
-  }, [clearResumeTimer]);
-
-  const pauseForPointer = useCallback(() => {
-    userInteractingRef.current = true;
-    lastUserScrollAtRef.current = performance.now();
-    clearResumeTimer();
-    isPausedRef.current = true;
-  }, [clearResumeTimer]);
-
-  const resumeAfterPointer = useCallback(() => {
-    if (touchActiveRef.current) return;
-    userInteractingRef.current = false;
-    lastUserScrollAtRef.current = performance.now();
-    scheduleResumeWhenIdle(resumeDelayMs);
-  }, [resumeDelayMs, scheduleResumeWhenIdle]);
-
-  const pauseForTouch = useCallback(() => {
-    touchActiveRef.current = true;
-    pauseForPointer();
-  }, [pauseForPointer]);
-
-  const resumeAfterTouch = useCallback(() => {
-    touchActiveRef.current = false;
-    resumeAfterPointer();
-  }, [resumeAfterPointer]);
-
-  const pauseForWheel = useCallback(() => {
-    userInteractingRef.current = false;
-    lastUserScrollAtRef.current = performance.now();
-    clearResumeTimer();
-    isPausedRef.current = true;
-    scheduleResumeWhenIdle(resumeDelayMs);
-  }, [clearResumeTimer, resumeDelayMs, scheduleResumeWhenIdle]);
-
-  useEffect(() => {
-    const forceResume = () => {
-      touchActiveRef.current = false;
-      userInteractingRef.current = false;
-      scheduleResumeWhenIdle(140);
-    };
-
-    window.addEventListener("pointerup", resumeAfterPointer, { passive: true });
-    window.addEventListener("pointercancel", resumeAfterPointer, { passive: true });
-    window.addEventListener("touchend", resumeAfterTouch, { passive: true });
-    window.addEventListener("touchcancel", forceResume, { passive: true });
-    window.addEventListener("blur", forceResume);
-
-    return () => {
-      window.removeEventListener("pointerup", resumeAfterPointer);
-      window.removeEventListener("pointercancel", resumeAfterPointer);
-      window.removeEventListener("touchend", resumeAfterTouch);
-      window.removeEventListener("touchcancel", forceResume);
-      window.removeEventListener("blur", forceResume);
-    };
-  }, [resumeAfterPointer, resumeAfterTouch, scheduleResumeWhenIdle]);
-
-  const segmentClassName = isHorizontal ? "flex h-full w-max items-center gap-4 pr-4" : "space-y-5 pb-5";
-  const cardWrapClassName = isHorizontal ? "w-[min(68vw,310px)] shrink-0" : "";
-  const renderSegment = (segmentName: string, hidden = false) => (
-    <div
-      ref={hidden ? undefined : segmentRef}
-      aria-hidden={hidden || undefined}
-      className={`${segmentClassName} ${hidden ? "pointer-events-none" : ""}`}
-    >
-      {items.map((project) => (
-        <div key={`${project.slug}-${segmentName}`} className={cardWrapClassName}>
-          <ProjectMarqueeCard project={project} onSelectProject={onSelectProject} tabIndex={hidden ? -1 : undefined} />
-        </div>
-      ))}
-    </div>
-  );
+  }, [copies, direction, items, prefersReducedMotion]);
 
   return (
     <div
-      className="relative h-full min-h-0 w-full max-w-full overflow-hidden"
-      onPointerDown={pauseForPointer}
-      onPointerUp={resumeAfterPointer}
-      onPointerCancel={resumeAfterPointer}
-      onTouchStart={pauseForTouch}
-      onTouchEnd={resumeAfterTouch}
-      onTouchCancel={resumeAfterTouch}
-      onWheelCapture={pauseForWheel}
-      onFocusCapture={() => {
-        if (!isHorizontal) {
-          isPausedRef.current = true;
-        }
-      }}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          resumeAfterPointer();
-        }
-      }}
+      ref={laneRef}
+      data-project-lane={direction}
+      className="h-full min-h-0 w-full overflow-x-hidden overflow-y-auto overscroll-y-contain select-none [overflow-anchor:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      <div
-        ref={laneRef}
-        className={`h-full w-full min-w-0 max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-          isHorizontal ? "overflow-x-auto overflow-y-hidden overscroll-x-contain [touch-action:pan-x]" : "overflow-y-auto overflow-x-hidden"
-        }`}
-      >
-        {isHorizontal ? (
-          <div className="flex h-full w-max items-center">
-            {renderSegment("segment-a", true)}
-            {renderSegment("segment-b", false)}
-            {renderSegment("segment-c", true)}
+      {Array.from({ length: copies * 2 + 1 }, (_, index) => {
+        const primary = index === copies;
+        return (
+          <div
+            key={index - copies}
+            ref={primary ? segmentRef : undefined}
+            aria-hidden={primary ? undefined : true}
+            className="space-y-5 pb-5"
+          >
+            {items.map((project) => (
+              <ProjectMarqueeCard
+                key={project.slug}
+                project={project}
+                onSelectProject={onSelectProject}
+                tabIndex={primary ? undefined : -1}
+              />
+            ))}
           </div>
-        ) : (
-          <>
-            {renderSegment("segment-a", true)}
-            {renderSegment("segment-b", false)}
-            {renderSegment("segment-c", true)}
-          </>
-        )}
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -1018,11 +912,14 @@ export function ProjectsPanelContent({
 
   if (!selectedProject) {
     return (
-      <div className="h-full w-full overflow-y-auto bg-[linear-gradient(180deg,#d6edc3_0%,#cbe7b1_100%)] p-0 text-[#1d3658] lg:overflow-hidden">
+      <div
+        className="h-full w-full overflow-y-auto bg-[linear-gradient(180deg,#d6edc3_0%,#cbe7b1_100%)] p-0 text-[#1d3658] lg:overflow-hidden"
+        data-project-gallery
+      >
         <div className="grid min-h-full gap-0 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(230px,0.58fr)_minmax(0,1.42fr)] xl:grid-cols-[minmax(280px,0.62fr)_minmax(0,1.38fr)]">
           <section className="flex items-center px-5 py-5 md:px-7 lg:min-h-0 lg:py-8 xl:px-8">
             <div className="max-w-[320px] lg:max-w-[340px] xl:max-w-[390px]">
-              <h2 className="text-[clamp(2.35rem,11vw,3.4rem)] font-bold leading-[0.92] tracking-[-0.065em] text-[#123f82] md:text-[clamp(4.1rem,7.5vw,6.25rem)] lg:text-[clamp(3.6rem,5.8vw,5.75rem)]">
+              <h2 className="text-[clamp(2.35rem,11vw,3.4rem)] font-bold leading-[0.92] tracking-[-0.065em] text-[#123f82] md:text-[clamp(4.1rem,7.5vw,6.25rem)] lg:text-[min(clamp(3.6rem,5.8vw,5.75rem),17dvh)]">
                 <span className="block">Discover</span>
                 <span className="block">projects I</span>
                 <span className="block">have built</span>

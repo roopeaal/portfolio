@@ -92,11 +92,56 @@ async function checkSpheres() {
   await page.close();
 }
 
+async function checkProjectScrolling() {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 840 }, reducedMotion: "no-preference" });
+  await page.goto(new URL("/?panel=projects", root).href);
+  const lanes = page.getByRole("dialog").locator("[data-project-lane]");
+  const positions = () => lanes.evaluateAll(elements => elements.map(el => el.scrollTop));
+  const waitForMotion = async () => {
+    const start = await positions();
+    await page.waitForFunction(([left, right]) => {
+      const [a, b] = document.querySelectorAll('[role="dialog"] [data-project-lane]');
+      return a.scrollTop < left - 5 && b.scrollTop > right + 5;
+    }, start, { timeout: 5000 });
+  };
+  await lanes.nth(1).waitFor();
+  await waitForMotion();
+  for (const lane of await lanes.all()) {
+    const box = await lane.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + 100);
+    const top = await lane.evaluate(el => el.scrollTop);
+    await page.mouse.wheel(0, 170);
+    await page.waitForFunction(([el, top]) => el.scrollTop > top + 110, [await lane.elementHandle(), top]);
+    await page.mouse.wheel(0, -170);
+    await page.waitForFunction(([el, top]) => Math.abs(el.scrollTop - top) < 40, [await lane.elementHandle(), top]);
+  }
+  await waitForMotion();
+
+  // Drag across the join between runs. The visible repeated card must remain
+  // clickable, while only one copy of each link belongs in the tab order.
+  const box = await lanes.first().boundingBox();
+  const x = box.x + box.width / 2;
+  await page.mouse.move(x, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(x, box.y + 220, { steps: 8 });
+  await page.mouse.up();
+  const y = box.y + 70;
+  const href = await page.evaluate(([x, y]) =>
+    document.elementFromPoint(x, y)?.closest('a[tabindex="-1"]')?.href, [x, y]);
+  assert.ok(href, "The repeated project card should be clickable after dragging");
+  await page.mouse.click(x, y);
+  await page.waitForURL(href);
+  await page.getByRole("dialog").locator("article h2").waitFor();
+  await page.close();
+}
+
 try {
   for (const [width, height] of [[390, 844], [320, 568], [812, 375]]) {
     await checkInitialLayout(width, height);
   }
   console.log("Mobile device positions stable before and after hydration");
+  await checkProjectScrolling();
+  console.log("Desktop project animation, wheel, drag and repeated links passed");
   await checkSpheres();
   console.log("Sphere drag and list navigation passed");
 
@@ -135,6 +180,18 @@ try {
     const opener = page.getByRole("button", { name: /About Me/ });
     await opener.press("Enter");
     await dialog.locator('a[href="/cv.pdf"]').waitFor();
+    const about = await dialog.innerText();
+    assert.match(about, /Greetings, Dear Reader/);
+    assert.match(about, /My interests lie chiefly in networks/);
+    assert.match(about, /Student of Technology/);
+    await dialog.getByRole("link", { name: "LinkedIn", exact: true }).click();
+    const card = dialog.getByRole("article");
+    await card.waitFor();
+    assert.match(await card.innerText(), /Industry Experience at Kuori/);
+    assert.equal(await card.getByRole("link", { name: /View on LinkedIn/ }).getAttribute("href"), "https://www.linkedin.com/in/roope-aaltonen/");
+    assert.equal(await card.locator("img").count(), 2);
+    await card.locator("img").evaluateAll(images => Promise.all(images.map(image => image.decode())));
+    await dialog.getByRole("link", { name: "About Me", exact: true }).click();
     await control("Awards Cabinet").click();
     await dialog.locator("#awards-cabinet-title").waitFor();
     assert.equal(await dialog.locator('a[href^="/certifications/certificates/"][href$=".pdf"]').count(), 9);

@@ -3544,7 +3544,7 @@ const PCIllustration = memo(function PCIllustration({ typingStep = 0, typingActi
         <div className="relative z-[2] h-full w-full" style={{ filter: DEVICE_FLOAT_FILTER }}>
           <RetroComputer
             className="h-full w-full"
-            screenImageSrc={`${ASSET_BASE}/monitor-preview.jpg`}
+            screenImageSrc={`${ASSET_BASE}/monitor-preview.jpg?v=20261215`}
             typingStep={typingStep}
             typingActive={typingActive}
           />
