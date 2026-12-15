@@ -259,6 +259,12 @@ const PROJECT_CARD_MEDIA: Record<
     mode: "cover",
     backdrop: "#050505",
   },
+  "azure-speech-evaluation": {
+    src: "/portfolio/project-azure-speech.svg",
+    alt: "Finnish text would travel to Azure Speech and return as 48 kHz audio.",
+    mode: "cover",
+    backdrop: "#071d38",
+  },
   "portfolio-site": {
     src: "/portfolio/project-portfolio-site.png",
     cardSrc: "/portfolio/thumbs/project-portfolio-site.webp",
@@ -323,6 +329,13 @@ export function getProjectHref(slug: string) {
 
 function extractUrls(text: string): string[] {
   return Array.from(text.matchAll(/https?:\/\/\S+/gi)).map((match) => match[0].replace(/[),.;]+$/, ""));
+}
+
+function evidenceLabel(evidence: string[], url: string, index: number) {
+  if (url.startsWith("https://github.com/")) return "View on GitHub";
+  const entry = evidence.find(item => item.endsWith(url));
+  const label = entry?.slice(0, -url.length).trim().replace(/:$/, "");
+  return label || `Reference ${index + 1}`;
 }
 
 function splitParagraphs(text: string): string[] {
@@ -1084,7 +1097,7 @@ export function ProjectsPanelContent({
                   rel="noreferrer"
                   className="rounded-full border border-[#9cc47a] bg-[#f8fff0] px-3 py-1.5 text-[12px] font-semibold text-[#173b72] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3d7f35]"
                 >
-                  {url === heroAction?.href ? heroAction.label : url.includes("onrender.com") ? "Open live demo" : url.startsWith("https://github.com/") ? "View on GitHub" : `Reference ${linkIndex + 1}`}
+                  {url === heroAction?.href ? heroAction.label : evidenceLabel(selectedProject.evidence, url, linkIndex)}
                 </a>
               ))}
             </div>

@@ -41,17 +41,18 @@ export const projects: Project[] = [
     shortTitle: "IoT Security Lab Comparison",
     category: "IoT / Network Security",
     summary:
-      "Our team of three tested four virtual lab platforms to see how well each could isolate an IoT device and record network traffic.",
+      "Our team of three tested how well four virtual lab platforms could isolate an IoT device and record network traffic. In the Containerlab setup, we ran the network in Docker containers on Linux.",
     overview: [
       "We ran the same scenario in Cisco Modeling Labs Free, Containerlab, GNS3 and EVE-NG Community. Each lab started with connectivity checks and progressed to service access and intrusion detection where supported.",
     ],
     whatIDid: [
-      "Configured IP addresses and used ping to check connectivity between the test host and the IoT device.",
+      "Configured IP addresses and used ping to troubleshoot connectivity between the test host and the IoT device.",
       "Checked HTTP access from the test host and tested firewall rules that allowed ICMP while blocking SSH.",
       "Compared packet captures with iptables logs and Suricata fast.log alerts where the platform supported them.",
       "Documented each topology and linked the findings to screenshots and console output.",
     ],
     technicalHighlights: [
+      "We defined the Containerlab nodes and links in a YAML file so we could recreate the same Docker network for each test.",
       "CML Free and Containerlab supported the full sequence from HTTP access and segmentation tests to Suricata IDS alerts.",
       "EVE-NG provided the most realistic Linux hosts. I used tcpdump to inspect HTTP traffic and iptables to log SSH attempts.",
       "GNS3’s lightweight VPCS endpoints worked for device discovery, reachability and isolation tests but limited service and IDS testing.",
@@ -61,7 +62,7 @@ export const projects: Project[] = [
     technicalScope:
       "Network simulation, IoT security lab design, service exposure testing, firewall segmentation, IDS alert validation, traffic capture and platform comparison.",
     environment:
-      "Cisco Modeling Labs Free, ContainerLab, GNS3, EVE-NG Community, Linux nodes, VPCS endpoints, Suricata, iptables, tcpdump and HTTP service testing.",
+      "Cisco Modeling Labs Free, Containerlab, Docker, GNS3, EVE-NG Community, Linux nodes, VPCS endpoints, Suricata, iptables, tcpdump and HTTP service testing.",
     implementation:
       "The same test chain was built across the platforms: connectivity, HTTP exposure, segmentation, blocked SSH testing and logging or detection where supported.",
     validation:
@@ -82,7 +83,8 @@ export const projects: Project[] = [
     ],
     stack: [
       "Cisco Modeling Labs Free",
-      "ContainerLab",
+      "Containerlab",
+      "Docker",
       "GNS3",
       "EVE-NG Community",
       "Linux nodes",
@@ -93,9 +95,46 @@ export const projects: Project[] = [
       "HTTP service testing",
       "YAML topology definition",
     ],
-    recruiterKeywords: ["Network simulation", "IoT security", "Linux", "Firewall segmentation", "Suricata", "ContainerLab", "EVE-NG", "GNS3"],
+    recruiterKeywords: ["Network simulation", "IoT security", "Linux", "Firewall segmentation", "Suricata", "Containerlab", "Docker", "EVE-NG", "GNS3"],
     evidence: [],
     cardAccent: "switch",
+  },
+  {
+    slug: "azure-speech-evaluation",
+    title: "Evaluating Azure Speech for Finnish narration",
+    shortTitle: "Azure Speech evaluation",
+    category: "Cloud services / Technical assessment",
+    summary:
+      "I evaluated Azure Speech for an audio project that needed two Finnish voices. I found three candidate voices and ruled out the free tier after checking the rights to publish the audio commercially.",
+    overview: [
+      "I compared cloud services and local speech engines for a Finnish audio project with no budget for voice generation. This review covers the Azure option. I worked from the documentation without deploying the service or uploading any scripts.",
+    ],
+    whatIDid: [
+      "Checked whether the standard Finnish voices Harri, Selma and Noora could cover both speaking roles.",
+      "Checked the REST API’s audio formats and traced where the script and the generated recording would be processed.",
+      "Compared the free tier with the project’s requirement for commercial publication rights.",
+    ],
+    technicalHighlights: [
+      "The fi-FI voice catalogue offered several candidates. The REST API supports 48 kHz audio, including mono PCM in a WAV container.",
+      "Real-time synthesis would send the script to Azure. Microsoft documents that the service does not retain the input text or output audio for this mode.",
+    ],
+    objective: "Decide whether Azure Speech met the project’s technical and publishing requirements.",
+    technicalScope: "Finnish voices, audio output, data handling and usage rights.",
+    environment: "Azure Speech service documentation and Microsoft Product Terms.",
+    implementation: "Compared the documented features of the F0 and paid tiers against the project criteria.",
+    validation: "Checked the voice catalogue, REST API reference, data handling documentation and product terms.",
+    result:
+      "The voices and audio formats met the technical requirements on paper. The terms I reviewed granted commercial use of prebuilt voice output to paid-tier customers, so I excluded the free tier before any listening tests.",
+    learned: "The review showed why output rights matter as early as the choice of voice and audio format.",
+    skillsDemonstrated: ["Cloud service evaluation", "API documentation", "Data flow analysis", "Requirements analysis"],
+    stack: ["Azure Speech", "Text to speech", "REST API", "Finnish (fi-FI)"],
+    evidence: [
+      "Finnish voices: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support",
+      "REST API: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/rest-text-to-speech",
+      "Data handling: https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/speech-service/text-to-speech/data-privacy-security",
+      "Microsoft Product Terms: https://www.microsoft.com/licensing/terms/productoffering/MicrosoftAzureServices/OL",
+    ],
+    cardAccent: "pc",
   },
   {
     slug: "portfolio-site",

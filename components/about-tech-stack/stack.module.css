@@ -224,7 +224,8 @@
   .playground .name { font-size: 11px; }
   .toggle { padding: 0 10px; font-size: 12px; height: 36px; gap: 6px; }
   .shuffle { width: 36px; height: 36px; right: calc(var(--pad) + 104px); }
-  .index ul { gap: 3px 8px; }
+  .index { padding-block: 9px; }
+  .index ul { gap: 2px 8px; }
   .index button { padding: 4px; min-height: 42px; gap: 5px; font-size: 12px; }
   .index .orb { width: 26px; }
   .playground { margin: 4px 4px 10px; min-height: 266px; }

@@ -183,6 +183,24 @@ try {
     await control("Explore my tech stack").click();
     await dialog.locator("#techstack-title").waitFor();
     assert.equal(new URL(page.url()).search, "?panel=about&section=stack");
+    for (const [skill, slug] of [
+      ["Azure", "azure-speech-evaluation"],
+      ["Docker", "multi-platform-iot-security-lab"],
+    ]) {
+      await control(skill).press("Enter");
+      assert.equal(await example.locator("h3").textContent(), skill);
+      assert.equal(await example.locator("a").getAttribute("href"), "/?panel=projects&project=" + slug);
+      await example.locator("a").click();
+      const article = dialog.locator("article");
+      await article.locator("h2").waitFor();
+      assert.equal(new URL(page.url()).searchParams.get("project"), slug);
+      assert.ok((await article.innerText()).includes(skill));
+      if (skill === "Azure") {
+        assert.equal(await article.locator('a[href*="microsoft.com/"]').count(), 4);
+        await article.locator('img[src$="project-azure-speech.svg"]').waitFor();
+      }
+      await control("Explore my tech stack").click();
+    }
     await go("/?panel=about&section=awards");
     await dialog.locator("#awards-cabinet-title").waitFor();
     await control("Summary").click();
