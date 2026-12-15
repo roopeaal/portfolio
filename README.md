@@ -2,6 +2,8 @@
 
 [roopeaaltonen.fi](https://roopeaaltonen.fi/) is a static Next.js App Router site. A router, switch, PC and phone open four views within the same network diagram. Users can drag devices on desktop, tap them on mobile or open them with Enter or Space. Escape closes the active view. Without JavaScript, the home page provides the profile, projects, CV and contact links in plain HTML.
 
+The [home page](https://roopeaaltonen.fi/) and the [previous light preview link](https://roopeaaltonen.fi/studio/light/) share the light theme. The [dark version](https://roopeaaltonen.fi/studio/) and [original version](https://roopeaaltonen.fi/studio/original/) remain available for comparison. All four routes use `app/portfolio.tsx`. The studio layout keeps the alternate links out of the search index.
+
 ## Development
 
 Use Node.js 24 to match GitHub Actions. Install from the lockfile with `npm ci`, then run `npm run dev`. For a production preview, run the following commands.

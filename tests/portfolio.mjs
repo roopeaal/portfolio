@@ -4,6 +4,41 @@ import { chromium } from "playwright";
 const root = new URL(process.env.BASE_URL ?? "http://127.0.0.1:3000/");
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
 
+// The light preview is also the public homepage. Keep the saved comparison
+// links usable without exposing duplicate pages to search engines.
+async function checkHomeThemes() {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const appearance = async (path) => {
+    const url = new URL(path, root);
+    const response = await page.goto(url.href);
+    assert.equal(response.status(), 200, path);
+    assert.equal(page.url(), url.href);
+    const robots = await page.locator('meta[name="robots"]').evaluateAll(tags => tags.map(tag => tag.content).join(","));
+    assert.equal(robots.includes("noindex"), path !== "/", path);
+    assert.equal(await page.locator("button[data-device]").count(), 4);
+    const palette = await page.locator(".pt-ui").evaluate(el => {
+      const rail = getComputedStyle(el);
+      return [rail.backgroundColor, rail.color, getComputedStyle(el.querySelector(".topology-wire")).stroke];
+    });
+    await page.getByRole("button", { name: /About Me/ }).press("Enter");
+    await page.getByRole("dialog").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.equal(page.url(), url.href);
+    return palette;
+  };
+
+  const home = await appearance("/");
+  const light = await appearance("/studio/light/");
+  const dark = await appearance("/studio/");
+  const original = await appearance("/studio/original/");
+  assert.deepEqual(home, light);
+  assert.notDeepEqual(home, dark);
+  assert.notDeepEqual(home, original);
+  assert.notDeepEqual(dark, original);
+  await page.close();
+}
+
 // Compare the static export with the interactive grid, including a short
 // landscape screen. Hold only external JS so first paint is deterministic.
 async function checkInitialLayout(width, height) {
@@ -187,6 +222,8 @@ try {
     await checkInitialLayout(width, height);
   }
   console.log("Mobile device positions stable before and after hydration");
+  await checkHomeThemes();
+  console.log("Light homepage, preview links and indexing passed");
   await checkProjectMenu();
   console.log("Narrow project menu wheel, drag and arrow controls passed");
   await checkProjectScrolling();

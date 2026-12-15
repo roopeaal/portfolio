@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/portfolio-preview.png",
+        url: "/portfolio-preview.png?v=20261216",
         width: 1200,
         height: 630,
         alt: "Roope Aaltonen’s interactive portfolio with a router, switch, PC and smartphone",
