@@ -2,6 +2,15 @@ import { TopologyHero } from "@/components/topology-hero";
 import { profile } from "@/content/profile";
 import { projects } from "@/content/projects";
 
+// Render the visitor's local time on the first paint of the static export.
+// React takes over both clocks on the first animation frame.
+const initialClocks = `{
+  const now = new Date();
+  const clock = now.toTimeString().slice(0, 8).replaceAll(":", ".");
+  document.getElementById("workspace-time").textContent = clock;
+  document.getElementById("phone-time").textContent = clock.slice(0, 5);
+}`;
+
 export default function HomePage() {
   return (
     <main>
@@ -27,6 +36,7 @@ export default function HomePage() {
         </article>
       </noscript>
       <TopologyHero />
+      <script dangerouslySetInnerHTML={{ __html: initialClocks }} />
     </main>
   );
 }

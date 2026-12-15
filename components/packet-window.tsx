@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useLayoutEffect, useId, useRef, type KeyboardEvent, type ReactNode, useCallback, useState } from "react";
 import type { PanelSidebarItem } from "@/components/portfolio-panel-content";
@@ -150,15 +149,14 @@ export function PacketWindow({
     }
 
     return (
-      <Link
+      <a
         key={item.id}
         href={item.href ?? "#"}
-        scroll={false}
         className={itemClassName}
         aria-current={item.active ? "true" : undefined}
       >
         {item.label}
-      </Link>
+      </a>
     );
   };
 
@@ -219,10 +217,9 @@ export function PacketWindow({
                 }
 
                 return (
-                  <Link
+                  <a
                     key={item.panel}
                     href={item.href}
-                    scroll={false}
                     onClick={(event) => {
                       if (!onSelectPanel || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                       event.preventDefault();
@@ -231,7 +228,7 @@ export function PacketWindow({
                     className="shrink-0 whitespace-nowrap rounded-t-[2px] border border-b-0 border-transparent px-1.5 py-[5px] min-[380px]:px-3 text-[#525d6d] transition hover:border-[#d4d7dc] hover:bg-[#f8f8f8] hover:text-[#4a4a4a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b74ff]"
                   >
                     {item.label}
-                  </Link>
+                  </a>
                 );
               })}
             </div>

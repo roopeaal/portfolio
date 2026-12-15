@@ -279,6 +279,10 @@ function isChromeLikeBrowser() {
   return chromeLike && !excluded;
 }
 
+function isMobileScene({ width, height }: SceneMetrics) {
+  return width < MOBILE_TOPOLOGY_BREAKPOINT || height < 500;
+}
+
 function getMobileLayout({ width, height }: SceneMetrics) {
   // A short landscape viewport has room for the four connected devices in one row.
   const singleRow = height < 380 && width >= 480;
@@ -838,7 +842,6 @@ const SWITCH_RIGHT_CABLE_PORT_INDEX = 5;
 // The desktop switch is vertically centered inside its responsive node wrapper.
 // Keep the port anchor local to the illustration, then add the wrapper offset.
 const SWITCH_DESKTOP_PORT_ANCHOR_Y = 98.0;
-const MOBILE_SWITCH_INLINE_STUB_Y = 102.0;
 const SWITCH_LEFT_STUB_X_OFFSET = 31.0;
 const SWITCH_RIGHT_STUB_X_OFFSET = -21.0;
 const LEFT_CABLE_ROUTE_OFFSET_X = -1;
@@ -1211,7 +1214,7 @@ export function TopologyHero() {
   const [routerWifiReady, setRouterWifiReady] = useState(true);
   const [aboutSection, setAboutSection] = useState<"summary" | "stack" | "awards">("summary");
   const [contactSection, setContactSection] = useState<"overview">("overview");
-  const [sceneMetrics, setSceneMetrics] = useState({ width: VIEWBOX.width, height: VIEWBOX.height });
+  const [sceneMetrics, setSceneMetrics] = useState(VIEWBOX);
   const useChromeMobileCableAlignment = useMemo(() => isChromeLikeBrowser(), []);
 
   const sceneRef = useRef<HTMLDivElement | null>(null);
@@ -1267,7 +1270,7 @@ export function TopologyHero() {
       const widthCompensation = clamp(1 / Math.max(widthScale, 0.35), 1, 2.4);
       CURRENT_PROTECTIVE_HALO = NODE_PROTECTIVE_HALO * widthCompensation;
 
-      if (!dragRef.current) {
+      if (!isMobileScene(nextSceneMetrics) && !dragRef.current) {
         const nodes: NodeKey[] = ["about", "projects", "home", "contact"];
         const resolved = { ...nodePositionsRef.current };
         for (const node of nodes) {
@@ -1358,7 +1361,7 @@ export function TopologyHero() {
     home: [],
   }[windowType];
 
-  const isMobileTopology = sceneMetrics.width < MOBILE_TOPOLOGY_BREAKPOINT || sceneMetrics.height < 500;
+  const isMobileTopology = isMobileScene(sceneMetrics);
   const mobileLayout = useMemo(() => isMobileTopology ? getMobileLayout(sceneMetrics) : null, [isMobileTopology, sceneMetrics]);
   const topologyScale = mobileLayout?.scale ?? getDesktopTopologyScale(sceneMetrics);
   const topologyNodePositions = useMemo(
@@ -1569,6 +1572,9 @@ export function TopologyHero() {
   }, [nodePositions]);
 
   useEffect(() => {
+    // Mobile positions come from the grid, so only draggable devices need springs.
+    if (isMobileTopology) return;
+
     let frameId = 0;
     let idleTimeoutId = 0;
     let lastTime = performance.now();
@@ -1637,7 +1643,7 @@ export function TopologyHero() {
       window.cancelAnimationFrame(frameId);
       if (idleTimeoutId) window.clearTimeout(idleTimeoutId);
     };
-  }, []);
+  }, [isMobileTopology]);
 
   const openWindowState = useCallback((panel: WindowType, projectSlug?: string | null) => {
     if (!panel) {
@@ -1814,6 +1820,11 @@ export function TopologyHero() {
       setActive((current) => (current && MOBILE_AUTO_ANIMATION_SEQUENCE.includes(current) ? null : current));
     };
   }, [draggingNode, isMobileTopology, openWindow, reducedMotion]);
+
+  function preparePhoneTapSound() {
+    const audio = phoneTapAudioRef.current;
+    if (audio?.preload === "none") audio.preload = "auto";
+  }
 
   const playPhoneTapSound = useCallback(() => {
     const audio = phoneTapAudioRef.current;
@@ -2019,6 +2030,7 @@ export function TopologyHero() {
 
   const handlePointerDown = (node: NodeKey, event: ReactPointerEvent<HTMLButtonElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
+    if (node === "contact") preparePhoneTapSound();
     const scene = sceneRef.current;
     const current = nodePositionsRef.current[node];
 
@@ -2056,18 +2068,6 @@ export function TopologyHero() {
     } catch {}
   };
 
-
-  
-
-  useEffect(() => {
-    const audio = phoneTapAudioRef.current;
-    if (!audio) return;
-    try {
-      audio.preload = "auto";
-      audio.load();
-    } catch {}
-  }, []);
-
   return (
     <>
       <section
@@ -2087,7 +2087,11 @@ export function TopologyHero() {
         <div className="absolute inset-x-0 bottom-[50px] top-[58px] px-1 pb-2 pt-2 sm:bottom-[54px] sm:px-2 md:px-2 xl:px-1 2xl:px-0">
           <div className="relative h-full w-full">
             <div className="relative h-full w-full">
-              <div ref={sceneRef} className="relative h-full w-full overflow-hidden">
+              <div
+                ref={sceneRef}
+                className="relative h-full w-full overflow-hidden"
+                style={sceneMetrics === VIEWBOX ? { container: "initial-scene / size" } : undefined}
+              >
                 {isMobileTopology ? (
                   <div className="pointer-events-none absolute inset-0 z-[6]" aria-hidden="true">
                     <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-[#d7dbe0]/82" />
@@ -2131,7 +2135,6 @@ export function TopologyHero() {
                   deviceName={NODE_META.about.deviceName}
                 >
                   <RouterIllustration
-                    compact={isMobileTopology}
                     networkMode={networkMode}
                     glitchActive={routerGlitchActive}
                     powerOn={routerPowerOn}
@@ -2158,15 +2161,7 @@ export function TopologyHero() {
                   deviceName={NODE_META.projects.deviceName}
                   visuallyHideLabel={isMobileTopology}
                 >
-                  <SwitchIllustration
-                    compact={isMobileTopology}
-                    networkMode={networkMode}
-                    tick={0}
-                    active={active === "projects"}
-                    showInlinePlugs={!isMobileTopology}
-                    uplinkConnected={networkMode === "stable" || networkMode === "recovering"}
-                    pcConnected
-                  />
+                  <SwitchIllustration active={active === "projects"} />
                 </NodeButton>
 
                 {isMobileTopology ? (
@@ -2198,7 +2193,7 @@ export function TopologyHero() {
                   label={NODE_META.home.label}
                   deviceName={NODE_META.home.deviceName}
                 >
-                  <PCIllustration compact={isMobileTopology} typingStep={typingStep} typingActive={typingActive} />
+                  <PCIllustration typingStep={typingStep} typingActive={typingActive} />
                 </NodeButton>
 
                 <NodeButton
@@ -2211,14 +2206,14 @@ export function TopologyHero() {
                   dragging={draggingNode === "contact"}
                   mobile={isMobileTopology}
                   layoutScale={topologyScale}
-                  onHover={() => { setActive("contact"); triggerNodeAnimation("contact"); }}
+                  onHover={() => { preparePhoneTapSound(); setActive("contact"); triggerNodeAnimation("contact"); }}
                   onLeave={() => setActive((current) => (current === "contact" ? null : current))}
                   onPointerDown={handlePointerDown}
                   onActivate={activateNode}
                   label={NODE_META.contact.label}
                   deviceName={NODE_META.contact.deviceName}
                 >
-                  <SmartphoneIllustration compact={isMobileTopology} ringing={phoneRinging} tick={phoneRinging ? motionTick : 0} noWifi={!routerWifiReady} currentTime={currentTime} />
+                  <SmartphoneIllustration ringing={phoneRinging} tick={phoneRinging ? motionTick : 0} noWifi={!routerWifiReady} currentTime={currentTime} />
                 </NodeButton>
 
                 <motion.svg
@@ -2367,7 +2362,7 @@ export function TopologyHero() {
         </div>
       </section>
 
-      <audio ref={phoneTapAudioRef} src={phoneTapSoundSrc} preload="auto" playsInline />
+      <audio ref={phoneTapAudioRef} src={phoneTapSoundSrc} preload="none" playsInline />
 
       <PacketWindow
         open={openWindow !== null}
@@ -2423,7 +2418,7 @@ function TopBlueBar({ currentTime, mousePosition }: { currentTime: number | null
             {icon}
           </span>
         ))}
-        <span className="rounded-full border border-[#8899b1] bg-[rgba(255,255,255,0.03)] px-2.5 py-1 text-[11px] font-medium text-white/72 sm:px-3 sm:text-[12px]">
+        <span id="workspace-time" suppressHydrationWarning className="rounded-full border border-[#8899b1] bg-[rgba(255,255,255,0.03)] px-2.5 py-1 text-[11px] font-medium text-white/72 sm:px-3 sm:text-[12px]">
           {currentTime ? formatClock(new Date(currentTime)) : "00.00.00"}
         </span>
       </div>
@@ -2522,15 +2517,20 @@ function NodeButton({
 
   return (
     <div
-      className="pointer-events-none absolute overflow-visible"
-      style={{ zIndex: stackZIndex,
-        left: `${(position.x / VIEWBOX.width) * 100}%`,
-        top: `${(position.y / VIEWBOX.height) * 100}%`,
-        width: `${(meta.width / VIEWBOX.width) * 100}%`,
-        height: `${(meta.height / VIEWBOX.height) * 100}%`,
+      className="topology-node pointer-events-none absolute overflow-visible"
+      data-node={node}
+      data-mobile={mobile || undefined}
+      style={{
+        "--mobile-label": `${MOBILE_LABEL_TOP[node]}px`,
+        "--mobile-art-scale": MOBILE_DEVICE_VISUAL_SCALE[node],
+        "--node-x": `${(position.x / VIEWBOX.width) * 100}%`,
+        "--node-y": `${(position.y / VIEWBOX.height) * 100}%`,
+        "--node-width": `${(meta.width / VIEWBOX.width) * 100}%`,
+        "--node-height": `${(meta.height / VIEWBOX.height) * 100}%`,
+        zIndex: stackZIndex,
         ...(mobile ? getMobileNodeStyle(node, position, layoutScale) : {}),
         opacity,
-      }}
+      } as CSSProperties}
       onMouseEnter={onHover}
       onMouseLeave={onLeave}
       onFocusCapture={onHover}
@@ -2565,7 +2565,7 @@ function NodeButton({
           }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           aria-hidden="true"
-          className="pointer-events-none relative z-10 flex justify-center"
+          className="device-stage pointer-events-none relative z-10 flex justify-center"
           style={{ height: meta.deviceHeight, filter: nodeDropShadow, ...(mobile ? { position: "absolute", inset: 0 } : {}) }}
         >
 
@@ -2616,11 +2616,11 @@ function NodeLabel({
 
   return (
     <div
-      className={`absolute inset-x-0 z-[30] flex flex-col items-center justify-center text-center leading-tight ${
+      className={`device-label absolute inset-x-0 z-[30] flex flex-col items-center justify-center text-center leading-tight ${
         crossesCable ? "mx-auto w-max rounded bg-[#fbfbfb] px-1 shadow-[0_0_4px_2px_#fbfbfb]" : ""
       }`}
       style={{
-        top: labelTop,
+        top: `var(--initial-label, ${labelTop}px)`,
         transform: labelOffsetX ? `translateX(${labelOffsetX}px)` : undefined,
         textShadow: NODE_LABEL_TEXT_SHADOW,
         opacity: visuallyHidden ? 0 : undefined,
@@ -2819,7 +2819,7 @@ function DetachedEthernetStub({
 
   return (
     <motion.div
-      className="pointer-events-none absolute overflow-visible"
+      className="cable-plug pointer-events-none absolute overflow-visible"
       style={{
         zIndex,
         left: `calc(${leftPercent}% - ${halfWidthPx}px)`,
@@ -2866,61 +2866,6 @@ function DetachedEthernetStub({
         </svg>
       </motion.div>
     </motion.div>
-  );
-}
-
-function InlineEthernetStub({
-  anchorX,
-  anchorY,
-  nudgeX = 0,
-  nudgeY = 0,
-}: {
-  anchorX: number;
-  anchorY: number;
-  nudgeX?: number;
-  nudgeY?: number;
-}) {
-  const color = "#111111";
-  const headWidth = 16.6;
-  const headHeight = 16.0;
-  const lowerNudge = 8.0;
-  const halfWidthPx = headWidth / 2;
-  const anchorOffsetYPx = headHeight - lowerNudge;
-
-  return (
-    <div
-      className="pointer-events-none absolute overflow-visible"
-      style={{
-        zIndex: 12,
-        left: anchorX + nudgeX - halfWidthPx,
-        top: anchorY + nudgeY - anchorOffsetYPx,
-        width: headWidth,
-        height: headHeight,
-        filter: "drop-shadow(0 12px 16px rgba(15,23,42,0.06)) drop-shadow(0 3px 8px rgba(18,127,166,0.05))",
-      }}
-      aria-hidden="true"
-    >
-      <svg
-        viewBox="32 14 170 170"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        preserveAspectRatio="xMidYMid meet"
-        className="pointer-events-none h-full w-full overflow-visible"
-        aria-hidden="true"
-      >
-        <path
-          fill={color}
-          stroke="#0a0a0c"
-          strokeWidth="6"
-          strokeLinejoin="round"
-          d="M 83 16 L 75 20 L 72 29 L 68 34 L 49 34 L 42 38 L 38 45 L 38 153 L 32 156 L 27 163 L 27 242 L 36 291 L 42 314 L 42 320 L 46 331 L 53 339 L 64 345 L 64 355 L 57 360 L 56 368 L 60 373 L 66 377 L 59 383 L 58 393 L 68 402 L 62 406 L 59 414 L 62 421 L 66 423 L 82 423 L 84 425 L 142 425 L 144 423 L 161 423 L 167 418 L 168 412 L 165 406 L 161 404 L 159 401 L 166 397 L 169 393 L 169 385 L 161 377 L 167 373 L 171 368 L 171 362 L 163 354 L 163 345 L 175 338 L 183 327 L 200 242 L 200 163 L 195 156 L 189 153 L 189 45 L 187 41 L 178 34 L 159 34 L 156 31 L 152 20 L 144 16 Z"
-        />
-        <path
-          fill="#d9d9d9"
-          d="M 51 50 L 54 47 L 58 49 L 59 83 L 69 83 L 70 48 L 72 49 L 73 83 L 83 83 L 83 49 L 85 47 L 87 49 L 87 82 L 97 83 L 97 49 L 99 47 L 101 49 L 101 82 L 111 83 L 112 48 L 114 47 L 115 80 L 116 83 L 125 83 L 126 49 L 128 47 L 130 49 L 130 83 L 139 83 L 140 49 L 142 47 L 144 49 L 144 83 L 153 83 L 155 80 L 155 49 L 157 48 L 158 82 L 167 83 L 169 81 L 169 49 L 173 47 L 176 50 L 176 152 L 174 154 L 53 154 L 51 152 Z"
-        />
-      </svg>
-    </div>
   );
 }
 
@@ -3080,14 +3025,12 @@ const ServiceMouse = memo(function ServiceMouse({
 });
 
 const RouterIllustration = memo(function RouterIllustration({
-  compact = false,
   networkMode = "stable",
   glitchActive = false,
   powerOn = true,
   signalLevel = 2,
   tick = 0,
 }: {
-  compact?: boolean;
   networkMode?: NetworkMode;
   glitchActive?: boolean;
   powerOn?: boolean;
@@ -3132,7 +3075,7 @@ const RouterIllustration = memo(function RouterIllustration({
   };
 
   return (
-    <div className={`relative ${compact ? "origin-top scale-[0.72]" : "scale-100"}`}>
+    <div className="device-art relative scale-100">
       <div className="relative" style={{ width: UNIFIED_DEVICE_WIDTH, height: UNIFIED_DEVICE_HEIGHT }}>
         <div className="absolute left-1/2 top-[27px] h-[136px] w-[200px] -translate-x-1/2 origin-top scale-[1.28]">
           <div className="pointer-events-none absolute left-[24px] top-[97px] h-[24px] w-[154px] rounded-full bg-[#0b1a30]/18 blur-[10px]" />
@@ -3350,25 +3293,7 @@ const RouterIllustration = memo(function RouterIllustration({
   );
 });
 
-const SwitchIllustration = memo(function SwitchIllustration({
-  compact = false,
-  networkMode = "stable",
-  tick = 0,
-  active = false,
-  showInlinePlugs = true,
-}: {
-  compact?: boolean;
-  networkMode?: NetworkMode;
-  tick?: number;
-  active?: boolean;
-  showInlinePlugs?: boolean;
-  uplinkConnected?: boolean;
-  pcConnected?: boolean;
-}) {
-  void tick;
-  const showInlineLeftPlug = showInlinePlugs && compact && (networkMode === "stable" || networkMode === "recovering");
-  const showInlineRightPlug = showInlinePlugs && compact;
-
+const SwitchIllustration = memo(function SwitchIllustration({ active }: { active: boolean }) {
   const uid = useId().replace(/:/g, "");
 
   const ids = {
@@ -3389,7 +3314,7 @@ const SwitchIllustration = memo(function SwitchIllustration({
 
   return (
     <motion.div
-      className={`${compact ? "origin-top scale-[0.78]" : "scale-100"}`}
+      className="device-art scale-100"
       animate={active ? { y: [0, -1, 0] } : { y: 0 }}
       transition={active ? { duration: 0.55, repeat: 1, ease: "easeInOut" } : { duration: 0.2 }}
     >
@@ -3668,28 +3593,15 @@ const SwitchIllustration = memo(function SwitchIllustration({
           </g>
           </svg>
         </div>
-        {showInlineLeftPlug ? (
-          <InlineEthernetStub
-            anchorX={SWITCH_PORT_CENTERS[SWITCH_LEFT_CABLE_PORT_INDEX] + SWITCH_LEFT_STUB_X_OFFSET}
-            anchorY={MOBILE_SWITCH_INLINE_STUB_Y}
-          />
-        ) : null}
-        {showInlineRightPlug ? (
-          <InlineEthernetStub
-            anchorX={SWITCH_PORT_CENTERS[SWITCH_RIGHT_CABLE_PORT_INDEX] + SWITCH_RIGHT_STUB_X_OFFSET}
-            anchorY={MOBILE_SWITCH_INLINE_STUB_Y}
-            nudgeX={1}
-          />
-        ) : null}
       </div>
     </motion.div>
   );
 });
 
 
-const PCIllustration = memo(function PCIllustration({ compact = false, typingStep = 0, typingActive = false }: { compact?: boolean; typingStep?: number; typingActive?: boolean }) {
+const PCIllustration = memo(function PCIllustration({ typingStep = 0, typingActive = false }: { typingStep?: number; typingActive?: boolean }) {
   return (
-    <div className={`relative -translate-x-[12px] ${compact ? "origin-top scale-[0.8]" : "origin-top scale-100"}`}>
+    <div className="device-art relative origin-top -translate-x-[12px] scale-100">
       <div className="relative" style={{ width: UNIFIED_DEVICE_WIDTH, height: UNIFIED_DEVICE_HEIGHT }}>
         <div className="pointer-events-none absolute left-1/2 top-[182px] h-[24px] w-[184px] -translate-x-1/2 rounded-full bg-[#0b1a30]/18 blur-[10px]" />
         <div
@@ -3738,25 +3650,26 @@ function PhoneStatusBar({ className = "", showWifi = false }: { className?: stri
 }
 
 const SmartphoneIllustration = memo(function SmartphoneIllustration({
-  compact = false,
   ringing = false,
   tick = 0,
   noWifi = false,
   currentTime = null,
 }: {
-  compact?: boolean;
   ringing?: boolean;
   tick?: number;
   noWifi?: boolean;
   currentTime?: number | null;
 }) {
   const idleGlow = ringing ? Math.sin(tick / 6) * 0.5 + 0.5 : 0.68;
-  const lockscreenTime = currentTime ? formatPhoneClock(new Date(currentTime)) : "";
-  const lockscreenDate = currentTime ? formatPhoneDate(new Date(currentTime)) : "";
+  const { lockscreenTime, lockscreenDate } = useMemo(() => {
+    if (!currentTime) return { lockscreenTime: "00.00", lockscreenDate: "" };
+    const now = new Date(currentTime);
+    return { lockscreenTime: formatClock(now).slice(0, 5), lockscreenDate: formatPhoneDate(now) };
+  }, [currentTime]);
 
   return (
     <motion.div
-      className={`relative ${compact ? "origin-top scale-[0.8]" : "scale-100"}`}
+      className="device-art relative scale-100"
       animate={ringing ? { x: [0, -3, 3, -3, 3, 0], rotate: [2.3, 0.5, 4.2, 0.5, 4.2, 2.3] } : { x: 0, rotate: 2.3 }}
       transition={ringing ? { duration: 0.44, repeat: Infinity, ease: "linear" } : { duration: 0.24 }}
     >
@@ -3821,7 +3734,7 @@ const SmartphoneIllustration = memo(function SmartphoneIllustration({
                       <rect x="1.35" y="4.35" width="5.3" height="4.2" rx="1.1" stroke="currentColor" strokeWidth="0.9" />
                     </svg>
                   </div>
-                  <div className="text-[27px] font-medium tracking-[-0.06em] text-white">{lockscreenTime}</div>
+                  <div id="phone-time" suppressHydrationWarning className="text-[27px] font-medium tracking-[-0.06em] text-white">{lockscreenTime}</div>
                   <div className="mt-[1px] text-[6px] font-medium tracking-[0.03em] text-white/88">{lockscreenDate}</div>
                 </div>
                 <div className="absolute inset-x-0 bottom-[11px] flex justify-center">
@@ -3846,19 +3759,14 @@ const SmartphoneIllustration = memo(function SmartphoneIllustration({
 });
 
 function formatClock(value: Date) {
-  return value
-    .toLocaleTimeString("fi-FI", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
-    .replace(/:/g, ".");
+  return value.toTimeString().slice(0, 8).replaceAll(":", ".");
 }
 
-function formatPhoneClock(value: Date) {
-  return value
-    .toLocaleTimeString("fi-FI", { hour: "2-digit", minute: "2-digit", hour12: false })
-    .replace(/:/g, ".");
-}
+let phoneDateFormat: Intl.DateTimeFormat | undefined;
 
 function formatPhoneDate(value: Date) {
-  return value.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" });
+  phoneDateFormat ??= new Intl.DateTimeFormat("en-US", { weekday: "long", day: "numeric", month: "long" });
+  return phoneDateFormat.format(value);
 }
 
 function formatElapsed(totalSeconds: number) {

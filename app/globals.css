@@ -290,3 +290,84 @@ select {
     transition-duration: 0.01ms !important;
   }
 }
+
+.topology-node {
+  left: var(--node-x);
+  top: var(--node-y);
+  width: var(--node-width);
+  height: var(--node-height);
+}
+
+.topology-node[data-mobile] .device-art {
+  scale: var(--mobile-art-scale);
+  transform-origin: top center;
+}
+
+/* Place the static devices before JS loads. After the first measurement,
+   getMobileLayout owns the positions so cables and devices move together. */
+@container initial-scene (width < 720px) or (height < 500px) {
+  .topology-node {
+    --fit: 1;
+    --initial-label: var(--mobile-label);
+    --device-height: calc(var(--mobile-label) + 42px);
+    left: 25%;
+    top: calc(75% - 105px * var(--fit));
+    width: 156px;
+    height: var(--device-height);
+    margin-left: -78px;
+    transform-origin: top center;
+    transform: scale(var(--fit));
+  }
+
+  @supports (scale: calc(1px / 1px)) {
+    .topology-node { --fit: min(1, 50cqw / 160px, 50cqh / 226px); }
+  }
+
+  .topology-node:is([data-node="projects"], [data-node="contact"]) {
+    left: 75%;
+  }
+
+  .topology-node:is([data-node="about"], [data-node="projects"]) {
+    --row-lift: clamp(0px, 25% - 95.5px * var(--fit) - 12px, 28px);
+    top: calc(25% + (95.5px - var(--device-height)) * var(--fit) - var(--row-lift));
+  }
+
+  .topology-node[data-node="about"] .device-label {
+    @apply mx-auto w-max rounded bg-[#fbfbfb] px-1 shadow-[0_0_4px_2px_#fbfbfb];
+  }
+
+  .device-label > p:first-child {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+  }
+
+  /* The cables start transparent. The plugs need their measured endpoints too. */
+  .cable-plug {
+    visibility: hidden;
+  }
+
+  .device-stage {
+    position: absolute;
+    inset: 0;
+  }
+
+  .device-art {
+    scale: var(--mobile-art-scale);
+    transform-origin: top center;
+  }
+}
+
+@container initial-scene (width >= 480px) and (height < 380px) {
+  @supports (scale: calc(1px / 1px)) {
+    .topology-node { --fit: min(1, 25cqw / 160px, 100cqh / 226px); }
+  }
+
+  .topology-node[data-node] {
+    top: calc(50% + (105px - var(--device-height)) * var(--fit));
+  }
+
+  .topology-node[data-node="contact"] { left: 12.5%; }
+  .topology-node[data-node="about"] { left: 37.5%; }
+  .topology-node[data-node="projects"] { left: 62.5%; }
+  .topology-node[data-node="home"] { left: 87.5%; }
+}

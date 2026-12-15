@@ -1,13 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { projects } from "@/content/projects";
 import { profile } from "@/content/profile";
-import { AwardsCabinet } from "@/components/about-awards-cabinet";
+
+const AwardsCabinet = dynamic(
+  () => import("@/components/about-awards-cabinet").then((module) => module.AwardsCabinet),
+);
 
 const MyTechstack = dynamic(
   () => import("@/components/about-tech-stack").then((module) => module.MyTechstack),
@@ -328,9 +330,8 @@ function ProjectMarqueeCard({
   const mediaShapeClass = size === "compact" ? "aspect-[16/10]" : "aspect-[16/10]";
 
   return (
-    <Link
+    <a
       href={getProjectHref(project.slug)}
-      scroll={false}
       onClick={(event) => {
         if (!onSelectProject || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
@@ -379,7 +380,7 @@ function ProjectMarqueeCard({
           ) : null}
         </div>
       </article>
-    </Link>
+    </a>
   );
 }
 

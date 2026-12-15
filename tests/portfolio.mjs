@@ -3,7 +3,42 @@ import { chromium } from "playwright";
 
 const root = new URL(process.env.BASE_URL ?? "http://127.0.0.1:3000/");
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
+
+// Compare the static export with the interactive grid, including a short
+// landscape screen. Hold only external JS so first paint is deterministic.
+async function checkInitialLayout(width, height) {
+  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+  const boxes = () => page.locator("button[data-device]").evaluateAll((buttons) =>
+    buttons.flatMap((button) => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return [x, y, width, height];
+    }),
+  );
+  let release;
+  const scripts = new Promise((resolve) => { release = resolve; });
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    await scripts;
+    await route.continue();
+  });
+  await page.goto(root.href, { waitUntil: "commit" });
+  await page.locator("#phone-time").waitFor();
+  const initial = await boxes();
+  release();
+  await page.waitForLoadState("load");
+  await page.waitForSelector("[data-node][data-mobile]");
+  const hydrated = await boxes();
+  assert.equal(initial.length, 16);
+  assert.equal(hydrated.length, initial.length);
+  assert.ok(initial.every((v, i) => Math.abs(v - hydrated[i]) < 0.1), `Device moved at ${width} × ${height}`);
+  await page.close();
+}
+
 try {
+  for (const [width, height] of [[390, 844], [320, 568], [812, 375]]) {
+    await checkInitialLayout(width, height);
+  }
+  console.log("Mobile device positions stable before and after hydration");
+
   for (const [width, height] of [[1366, 768], [390, 844]]) {
     const page = await browser.newPage({
       viewport: { width, height },
