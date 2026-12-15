@@ -104,7 +104,7 @@ export function AboutPanelContent({
 }) {
   const heroLineTop = "ROOPE AALTONEN IS AN ICT ENGINEERING STUDENT";
   const heroLineBottom = "LIVING AND WORKING IN THE HELSINKI METROPOLITAN AREA";
-  const portraitSrc = "/about-vintage-roope.png";
+  const portraitSrc = "/about-roope-studio.webp";
   const leftCopy = profile.aboutIntro;
   const rightCopy = profile.experience;
 
@@ -185,7 +185,7 @@ export function AboutPanelContent({
               <div className="relative h-[clamp(118px,27dvh,300px)] [@media(max-height:600px)]:max-lg:h-[116px] w-full max-w-[360px] overflow-hidden lg:h-[clamp(240px,47dvh,500px)] lg:min-h-0 lg:max-w-[400px]">
                 <Image
                   src={portraitSrc}
-                  alt={`${profile.name} vintage portrait`}
+                  alt={`${profile.name} in a gold frame`}
                   fill
                   sizes="400px"
                   className="object-contain object-center [filter:contrast(1.06)_brightness(0.99)]"
