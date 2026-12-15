@@ -1,0 +1,86 @@
+/* Only the palette and surface treatments change. The studio page owns
+   the responsive layout, device geometry and interactions. */
+.light main :global(.pt-ui) {
+  --ink: #102b44;
+  --secondary: #47627b;
+  --mint: #006963;
+  --edge: #c3d6e0;
+  --rail: #fcfeff;
+  --active: #ddf6f1;
+  --active-border: #8bcac1;
+}
+
+.light main :global(.topology-board) {
+  background:
+    radial-gradient(circle, #33668830 .9px, transparent 1.15px) center / 24px 24px,
+    radial-gradient(ellipse at 76% 18%, #bdeee56b, transparent 53%),
+    radial-gradient(ellipse at 14% 82%, #c7dffd80, transparent 58%),
+    #f2f8fc;
+  box-shadow: inset 0 0 90px #548ab413;
+}
+.light main :global(.topology-board)::before {
+  background: linear-gradient(40deg, #2869aa, #107e84);
+  mask: url("../contours.svg") center / 100% 100% no-repeat;
+  box-shadow: none;
+  opacity: .83;
+}
+.light main :global(.topology-board)::after {
+  --tick: linear-gradient(#497f99aa 0 0);
+}
+.light main :global(.topology-guides) {
+  opacity: .6;
+}
+.light main :global(.topology-wire) {
+  stroke: #078b86;
+  filter: drop-shadow(0 2px 3px #01878038);
+}
+.light main :global(.topology-wireless) {
+  stroke: #3a6e9d;
+}
+.light main :global(.topology-indicator) {
+  fill: #18bd93;
+  stroke: #007464;
+  filter: drop-shadow(0 2px 3px #00756544);
+}
+
+.light main :global(.device-stage) {
+  filter: none !important;
+}
+.light main [data-device]:is(:focus-visible, :hover) :global(.device-stage) {
+  filter: drop-shadow(0 6px 12px #0f827f38) !important;
+}
+.light main :global(.device-label) {
+  text-shadow: 0 1px 2px #fff, 0 0 5px #f6fcff !important;
+}
+.light main :global(.device-label)::before {
+  background: radial-gradient(ellipse, #eff8fb 10%, #eff8fbb5 44%, transparent 72%);
+}
+.light main :global(.device-label) > p:first-child {
+  color: #116363;
+}
+
+.light main :global(.pt-ui) > h1::before {
+  filter: invert(1) hue-rotate(197deg) brightness(1.16);
+}
+.light main :global(.topology-tools) > div:first-child > span:first-child,
+.light main :global(.topology-transport) > div:last-child > span:first-child {
+  background: var(--active);
+  border-color: var(--active-border);
+}
+.light main :global(.topology-tools) > div:last-child > span:not(:first-child,:last-child),
+.light main :global(.topology-transport) button {
+  color: #315370;
+  background: #edf4f9;
+  border-color: #c9dae6;
+  box-shadow: inset 0 1px #fff;
+}
+.light main :global(#workspace-time)::before,
+.light main :global(.topology-transport) > div:last-child span:first-child::before {
+  background: #00967a;
+  box-shadow: 0 0 0 3px #11b4911c;
+}
+.light main :global(.topology-transport) button:is(:hover, :focus-visible) {
+  color: var(--mint);
+  background: var(--active);
+  border-color: var(--active-border);
+}
