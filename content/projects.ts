@@ -3,36 +3,62 @@ import type { Project } from "@/types/project";
 export const projects: Project[] = [
   {
     slug: "keepitgreen",
-    title: "KeepItGreen",
+    title: "KeepItGreen – Recycling Assistant for Finland",
     shortTitle: "KeepItGreen",
     category: "Mobile / Full-stack",
     summary:
-      "I worked on a recycling assistant for Finland. Scan a barcode, photograph an item or type its name to find sorting instructions in Finnish or English and a nearby collection point.",
+      "Our team built a prototype for iOS, Android and the web that helps people sort packaging and find nearby collection points. I worked on image recognition, offline barcode lookup and the map.",
     overview: [
-      "A yoghurt pot can have a plastic cup, a foil lid and a cardboard sleeve. Each piece can belong in a different bin. KeepItGreen breaks packaging into parts and shows the guidance and source for each one.",
-      "A photo can suggest an object, but the material may still be unclear. The app asks the user to confirm it before applying the sorting rules. For supported products, the barcode lookup also works offline.",
+      "A 600 g tub of Valio Oivariini has one barcode but three parts to sort. The tub and lid go into plastic packaging collection, while the foil seal goes with metal. KeepItGreen shows each part separately and links to the source behind the advice.",
+      "People can scan a barcode, search by name or take a photo. A photo can suggest that an object is a spoon without revealing what it is made of. The app asks the user to confirm the material before looking up sorting instructions in Finnish or English.",
     ],
     whatIDid: [
-      "Added and corrected Finnish packaging records, then checked the same barcode lookups with and without a connection.",
-      "Improved mobile navigation, the offline guide and map gestures for finding collection points.",
-      "Tested recognition flows across platforms and documented how to reproduce the results.",
+      "Integrated object suggestions into the iPhone camera view and built the Android recognition module in Kotlin.",
+      "Changed the photo flow so users can confirm the first suggestion or choose an alternative before selecting the material.",
+      "Checked 15 Finnish products against manufacturer sources. I added missing packaging parts for ten products and replaced overly broad descriptions for five.",
+      "Wrote regression tests in both languages. One checks that the app tells people to leave an attached cap on a drink carton and gives separate instructions if the cap has come off.",
+      "Added offline browsing to the waste guide and fixed a touch gesture so users could drag the map diagonally without scrolling the page.",
     ],
     technicalHighlights: [
-      "Native iOS and Android builds can process images on the device when the required models are installed.",
-      "The web and Expo Go versions ask for permission before sending a photo to a separate Python service.",
-      "Shared TypeScript rules keep sorting guidance consistent across the app and the Fastify backend.",
+      "The app checks bundled records and a local cache before requesting product data online. For an exact barcode match, verified manufacturer data takes priority over community entries from Open Food Facts.",
+      "Android uses ML Kit to read text and barcodes and runs the SigLIP2 image model locally with ONNX Runtime. The iOS version uses Apple Vision and Core ML.",
+      "On the web and in Expo Go, the app asks permission before sending a photo to a Python service. The app and the Fastify API share TypeScript rules that turn confirmed materials into sorting instructions.",
+      "The map uses OpenStreetMap data to show nearby collection points and the materials listed for each one. The phone calculates distances locally.",
     ],
-    objective: "Help people in Finland sort individual packaging components and find a collection point.",
-    technicalScope: "Mobile and web interfaces, barcode and image recognition, offline data and location search.",
-    environment: "iOS, Android and web",
-    implementation: "Connected product lookup and material confirmation to shared recycling rules.",
-    validation: "Compared offline and online barcode results and recorded repeatable test cases.",
+    objective:
+      "Help people in Finland sort each part of a package and find a nearby collection point, even when product information is incomplete.",
+    technicalScope:
+      "Bilingual mobile and web interfaces, on-device image recognition, offline product lookup, shared sorting rules and location search.",
+    environment:
+      "React Native and Expo on iOS, Android and web, with native Swift and Kotlin modules, a Fastify REST API and a Python image service.",
+    implementation:
+      "I integrated native recognition, added source links to product records, tested packaging rules in both languages and improved the offline guide and map controls.",
+    validation:
+      "Repeated the same 52 barcode lookups in fresh Finnish and English Chrome sessions with external requests blocked. Checked each packaging part against its documented sorting instructions.",
     result:
-      "The project produced a working prototype for iOS, Android and the web. The November 2026 test run documented 2,316 passing automated tests. The project is still in development, and real-world image recognition accuracy has yet to be measured.",
-    learned: "Keep recognition suggestions separate from the rules that decide where each material goes.",
-    skillsDemonstrated: ["Offline data", "Cross-platform testing", "Mobile development", "Map interaction"],
-    stack: ["React Native", "Expo", "TypeScript", "Node.js", "Fastify", "Python", "Core ML", "ONNX Runtime"],
-    evidence: ["https://github.com/roopeaal/KierratysAppi"],
+      "I entered the same 52 barcodes in Chrome with external requests blocked. Before the fix, 37 products matched every expected sorting instruction. After the fix, all 52 matched in both Finnish and English. All 78 checks on individual packaging parts passed in each language, up from 55.",
+    learned:
+      "I learned to test each part of a package separately. A correct product name can hide missing or inaccurate guidance for a lid, seal or sleeve.",
+    skillsDemonstrated: [
+      "Cross-platform mobile development",
+      "Native module integration",
+      "On-device image recognition",
+      "Offline data handling",
+      "Source verification",
+      "Bilingual regression testing",
+      "Touch and map interaction",
+    ],
+    stack: [
+      "React Native", "Expo", "TypeScript", "Swift", "Kotlin", "Node.js", "Fastify", "Python",
+      "Apple Vision", "Core ML", "ML Kit", "SigLIP2", "ONNX Runtime", "OpenStreetMap", "Vitest",
+    ],
+    evidence: [
+      "https://github.com/roopeaal/KierratysAppi",
+      "Android code: https://github.com/roopeaal/KierratysAppi/blob/20605306f0b12bc4529d3426c830b8eb18643383/mobile/app/modules/local-vision/android/src/main/java/fi/roopeaaltonen/localvision/android-vision-engine.kt",
+      "Barcode tests: https://github.com/roopeaal/KierratysAppi/blob/20605306f0b12bc4529d3426c830b8eb18643383/mobile/app/src/features/scan/__tests__/producer-packaging.test.ts",
+      "Test results: https://github.com/roopeaal/KierratysAppi/blob/20605306f0b12bc4529d3426c830b8eb18643383/docs/project/CURRENT_STATE.md#L3-L9",
+      "The team’s validation run passed 2,316 automated tests on 29 November 2026. The separate offline test on 2 December covered 52 selected products. Camera accuracy in everyday use remains unmeasured.",
+    ],
     cardAccent: "phone",
   },
   {

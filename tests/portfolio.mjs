@@ -386,6 +386,7 @@ try {
     await dialog.locator("#techstack-title").waitFor();
     assert.equal(new URL(page.url()).search, "?panel=about&section=stack");
     for (const [skill, slug] of [
+      ["Android", "keepitgreen"],
       ["Azure", "azure-speech-evaluation"],
       ["Docker", "multi-platform-iot-security-lab"],
     ]) {
@@ -397,6 +398,11 @@ try {
       await article.locator("h2").waitFor();
       assert.equal(new URL(page.url()).searchParams.get("project"), slug);
       assert.ok((await article.innerText()).includes(skill));
+      if (slug === "keepitgreen") {
+        const links = article.locator("header a");
+        assert.deepEqual(await links.allTextContents(), ["View on GitHub", "Android code", "Barcode tests", "Test results"]);
+        assert.equal(await links.evaluateAll(items => new Set(items.map(item => item.href)).size), 4);
+      }
       if (skill === "Azure") {
         assert.equal(await article.locator('a[href*="microsoft.com/"]').count(), 4);
         await article.locator('img[src$="project-azure-speech.svg"]').waitFor();

@@ -349,7 +349,8 @@ function extractUrls(text: string): string[] {
 }
 
 function evidenceLabel(evidence: string[], url: string, index: number) {
-  if (url.startsWith("https://github.com/")) return "View on GitHub";
+  // Repository links share a label. Links to individual files use their own descriptions.
+  if (/^https:\/\/github\.com\/[^/]+\/[^/]+\/?$/.test(url)) return "View on GitHub";
   const entry = evidence.find(item => item.endsWith(url));
   const label = entry?.slice(0, -url.length).trim().replace(/:$/, "");
   return label || `Reference ${index + 1}`;
