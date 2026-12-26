@@ -253,10 +253,11 @@ const PROJECT_CARD_MEDIA: Record<
   }
 > = {
   keepitgreen: {
-    src: "/portfolio/project-keepitgreen.png",
-    alt: "KeepItGreen recycling assistant illustration",
+    src: "/portfolio/project-keepitgreen-screens.webp",
+    cardSrc: "/portfolio/thumbs/project-keepitgreen-screens.webp",
+    alt: "Four KeepItGreen app screens showing Home, Identify, Recycling Points and Settings",
     mode: "contain",
-    backdrop: "#e5f4e8",
+    backdrop: "#e6efe1",
   },
   "multi-platform-iot-security-lab": {
     src: "/portfolio/project-iot-security-lab.png",
