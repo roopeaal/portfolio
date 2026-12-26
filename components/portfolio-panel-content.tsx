@@ -312,8 +312,8 @@ const PROJECTS_OVERVIEW_HREF = "?panel=projects";
 
 const PROJECT_HERO_ACTIONS: Record<string, { href: string; label: string }> = {
   keepitgreen: {
-    href: "https://github.com/roopeaal/KierratysAppi",
-    label: "View on GitHub",
+    href: "/portfolio/keepitgreen-demonstration.mp4",
+    label: "Demonstration video",
   },
   "multi-platform-iot-security-lab": {
     href: "/portfolio/iot-security-lab-demonstration.mp4",

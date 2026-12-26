@@ -400,8 +400,14 @@ try {
       assert.ok((await article.innerText()).includes(skill));
       if (slug === "keepitgreen") {
         const links = article.locator("header a");
-        assert.deepEqual(await links.allTextContents(), ["View on GitHub", "Android code", "Barcode tests", "Test results"]);
-        assert.equal(await links.evaluateAll(items => new Set(items.map(item => item.href)).size), 4);
+        assert.deepEqual(await links.allTextContents(), ["Demonstration video", "View on GitHub", "Android code", "Barcode tests", "Test results"]);
+        assert.equal(await links.evaluateAll(items => new Set(items.map(item => item.href)).size), 5);
+        const demo = article.getByRole("link", { name: "Demonstration video", exact: true });
+        assert.equal(await demo.count(), 2);
+        for (const link of await demo.all()) {
+          assert.equal(await link.getAttribute("href"), "/portfolio/keepitgreen-demonstration.mp4");
+          assert.equal(await link.getAttribute("target"), "_blank");
+        }
       }
       if (skill === "Azure") {
         assert.equal(await article.locator('a[href*="microsoft.com/"]').count(), 4);
