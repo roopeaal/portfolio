@@ -313,7 +313,7 @@ const PROJECTS_OVERVIEW_HREF = "?panel=projects";
 
 const PROJECT_HERO_ACTIONS: Record<string, { href: string; label: string }> = {
   keepitgreen: {
-    href: "/portfolio/keepitgreen-demonstration.mp4",
+    href: "/portfolio/keepitgreen-demo.mp4",
     label: "Demonstration video",
   },
   "multi-platform-iot-security-lab": {

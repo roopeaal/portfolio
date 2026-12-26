@@ -405,7 +405,7 @@ try {
         const demo = article.getByRole("link", { name: "Demonstration video", exact: true });
         assert.equal(await demo.count(), 2);
         for (const link of await demo.all()) {
-          assert.equal(await link.getAttribute("href"), "/portfolio/keepitgreen-demonstration.mp4");
+          assert.equal(await link.getAttribute("href"), "/portfolio/keepitgreen-demo.mp4");
           assert.equal(await link.getAttribute("target"), "_blank");
         }
       }
